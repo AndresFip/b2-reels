@@ -263,17 +263,24 @@ function addXP(n,show=true){S.xp+=n;S.t.xp+=n;if(S.t.xp>=GOAL&&S.goalDay!==S.day
 function hud(){$('#stk').textContent=streakNow();const lv=Math.floor(Math.sqrt(S.xp/50))+1,a=50*(lv-1)**2,b=50*lv**2;$('#lvl').textContent='Level '+lv+' · '+S.xp+' XP';$('#lvbar').style.width=((S.xp-a)/(b-a)*100)+'%';$('#rg').style.strokeDashoffset=100.5*(1-Math.min(1,S.t.xp/GOAL));$('#rgt').textContent=Math.min(S.t.xp,999);const au=$('#auto');au.classList.toggle('on',S.auto);au.setAttribute('aria-pressed',S.auto)}
 
 /* ---------- voice ---------- */
-let vt=null;
+let vt=null,vq=null,vOK=false;
 const hasV=()=>'speechSynthesis' in window;
+/* iOS/Chrome only allow speech after a user gesture: speak a silent utterance on the first tap, then auto voice can play while scrolling */
+function unlockV(e){if(vOK||!hasV())return;vOK=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);
+if(e.target.closest&&e.target.closest('button'))return;const f=activeFeed;if(S.auto&&f&&f.cur&&f.cur.dataset.k&&f.el.offsetParent)speakItem(f.cur,1)}
+['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockV,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){vOK=false;stop()}});
+/* Safari drops speak() called right after cancel(): wait a moment if something was playing */
+function fresh(run){speechSynthesis.resume();const busy=speechSynthesis.speaking||speechSynthesis.pending;speechSynthesis.cancel();clearInterval(vt);clearTimeout(vq);if(busy)vq=setTimeout(run,80);else run()}
 function voice(){const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
 function say(text,rate,onWord,onEnd){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;const v=voice();if(v)u.voice=v;
 if(onWord){u.onboundary=e=>{if(e.name==='word'||e.name===undefined){u._b=1;onWord(e.charIndex)}};u.onstart=()=>{let c=0,ws=text.split(' '),k=0;clearInterval(vt);vt=setInterval(()=>{if(u._b||k>=ws.length){clearInterval(vt);return}onWord(c);c+=ws[k++].length+1},330/rate)}}
 u.onend=()=>{clearInterval(vt);onEnd&&onEnd()};speechSynthesis.speak(u)}
-function speakItem(el,rate){if(!hasV()){toast('Your browser has no voice support');return}const it=ALL[el.dataset.k];speechSynthesis.cancel();clearInterval(vt);
+function speakItem(el,rate){if(!hasV()){toast('Your browser has no voice support');return}const it=ALL[el.dataset.k];
 const sp=[...el.querySelectorAll('.ex span')];let c=0;const st=it.ex.split(' ').map(w=>{const s=c;c+=w.length+1;return s});const clr=()=>sp.forEach(s=>s.classList.remove('hl'));
-(it.say||[it.w]).forEach(t=>say(t,rate*.92));say(it.ex,rate,ci=>{let i=0;while(i+1<st.length&&st[i+1]<=ci)i++;clr();sp[i]&&sp[i].classList.add('hl')},clr)}
-function speakText(t){if(!hasV())return;speechSynthesis.cancel();say(t,.95)}
-const stop=()=>{if(hasV())speechSynthesis.cancel()};
+clr();fresh(()=>{(it.say||[it.w]).forEach(t=>say(t,rate*.92));say(it.ex,rate,ci=>{let i=0;while(i+1<st.length&&st[i+1]<=ci)i++;clr();sp[i]&&sp[i].classList.add('hl')},clr)})}
+function speakText(t){if(!hasV())return;fresh(()=>say(t,.95))}
+const stop=()=>{clearTimeout(vq);clearInterval(vt);if(hasV())speechSynthesis.cancel()};
 
 /* ---------- reels ---------- */
 const norm=w=>w.toLowerCase().replace(/[^a-z'-]/g,'');
