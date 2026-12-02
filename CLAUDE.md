@@ -144,4 +144,8 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 
 ## Ideas pendientes (no hacer sin que lo pida)
 
-1. **Más contenido B2 y C1** en todas las categorías.
+1. **Terminar el login de Cloud sync (bloqueado).** El código ya está publicado, pero en el plan gratis Supabase **no deja editar las plantillas de email con su correo por defecto**, así que el email trae un link (que apunta a `site_url = http://localhost:3000`) y no el código que espera la app. Opciones que se le dieron a Andrés (eligió dejarlo así por ahora, 2026-12-02):
+   - a) **SMTP de Gmail** con contraseña de aplicación (recomendada). Luego aplicar `sql/email-code-template.html` a las plantillas "Magic Link" y "Confirm signup" y poner `site_url = https://b2-reels.vercel.app`.
+   - b) Usar el link: la app lee `#access_token` en Safari y muestra un código para pegar en la PWA.
+   - c) Cambiar a una "clave de sincronización" sin email.
+2. **Más contenido B2 y C1** en todas las categorías.
