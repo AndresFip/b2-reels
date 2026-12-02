@@ -1,0 +1,125 @@
+# B2 Reels — contexto para Claude Code
+
+Responde al dueño (Andrés, GitHub `AndresFip`) **en español, directo y conciso**. Usa Linux (Omarchy): comandos para Linux.
+
+## Qué es
+
+Web app personal de estudio de inglés para Andrés (nivel **B2 → C1**, estudiante de Ingeniería de Sistemas en Bogotá). Su profesor prioriza **collocations, phrasal verbs, idioms y adjetivos avanzados**, y la app se centra en eso (más reporting verbs, OSASCOMP, compound adjectives, binomials y slang).
+
+- Diseñada para **celular (iPhone 15)** e instalada como **PWA** (Safari → Compartir → Agregar a pantalla de inicio).
+- Producción: Vercel, proyecto conectado a este repo, Framework Preset **"Other"** (estático, sin build), **Root Directory vacío**. Cada push a `main` despliega solo.
+- La app vieja (`AndresFip/english-app`, React + Supabase, `english-app-navy-xi.vercel.app`) es otro repo: **no tocarla**.
+
+## Arquitectura
+
+| Archivo | Rol |
+|---|---|
+| `index.html` | **Toda la app**: HTML + `<style>` + un `<script>` con JS vanilla dentro de un bloque `{ … }`. Sin framework, bundler ni build. |
+| `sw.js` | Service worker. Caché `b2reels-vN`, estrategia **network-first** con fallback a caché (offline). Borra cachés viejas en `activate`. |
+| `manifest.json` | PWA instalable (`display: standalone`, color `#2340ff`). |
+| `icon-192.png`, `icon-512.png` | Íconos (el de 512 es `maskable`). |
+
+Única dependencia externa: fuente **Archivo** (Google Fonts, pesos 500/700/800/900).
+
+**Idioma de la interfaz: todo en inglés.** Solo las traducciones de cada expresión (campo `es`) van en español. (El prompt del tutor pide a Claude explicar errores en español, eso es intencional.)
+
+## Contenido
+
+Arrays al inicio del `<script>` (sección `/* ---------- content ---------- */`):
+
+| Array | Tipo (`t`) | Formato de cada entrada |
+|---|---|---|
+| `PV` | `pv` Phrasal verb | `[w, es, ex]` |
+| `ADJ` | `adj` B2 adjective | `[a1, w, es, ex, pv, pves]` — `a1` adjetivo básico (A1), `w` adjetivo B2, `pv`/`pves` phrasal verb usado en el ejemplo y su traducción |
+| `REP` | `rep` Reporting verb | `[w, es, pat, cats, dir, rep]` — `pat` patrón visible (`"+ -ing / that"`), `cats` claves de `CAT` separadas por espacio (`ing to sbto that prep if`), `dir` frase en estilo directo, `rep` frase en reported speech con el verbo conjugado entre `*asteriscos*` |
+| `OS` | `os` OSASCOMP | `[[[adj, código], …], noun, es, ex]` — códigos de `OSN`: `O S A Sh C Or M P` (Opinion, Size, Age, Shape, Color, Origin, Material, Purpose), **en el orden correcto** |
+| `ID` | `id` Idiom | `[w, es, ex]` (los que empiezan por `as … as …` se animan distinto) |
+| `CO` | `co` Collocation | `[w, es, ex, distractores]` — distractores = 2 palabras incorrectas para la **primera** palabra de `w` (juego Collocation Clash) |
+| `SL` | `sl` Slang | `[w, es, ex]` |
+| `CMP` | `cmp` Compound adjective | `[w, es, ex]` — `w` con guion (`easy-going`) |
+| `BIN` | `bin` Binomial | `[w, es, ex]` — `w` = `"x and y"` / `"x or y"` (orden fijo) |
+
+Campos comunes: `w` = la expresión, `es` = traducción al español, `ex` = frase de ejemplo en inglés.
+
+Tablas auxiliares: `OSN` (códigos OSASCOMP), `HINT` (significado de cada partícula), `PS` (partículas usadas como opciones), `ANIM` (partícula → animación, p. ej. `into→in`), `CAT` (patrones de reporting verbs).
+
+### Normalización en `ALL`
+
+Cada array se recorre con `add()` y se convierte en un objeto en `ALL` con:
+
+- `t` tipo, `w`, `es`, `ex`, `i` (índice en `ALL`, usado en `data-k`/`data-i`/`data-p`)
+- `key = t + ':' + w` → **identificador estable** que se guarda en `localStorage` (`saved`, `wk`, `used`, `review`). Cambiar el texto de `w` de una expresión existente rompe sus referencias guardadas.
+- Extras por tipo: `pv` → `p` (partícula; si termina en `with`/`of` toma la penúltima), `a` (animación); `adj` → `a1, pv, pves`; `rep` → `pat, cats[], dir, vf` (verbo conjugado), `say`; `os` → `adjs, n`; `co` → `d`.
+- `k` = palabras a subrayar en el ejemplo (`exHTML`).
+
+`byT(t)` filtra `ALL` por tipo.
+
+### Agregar expresiones
+
+Añadir la entrada al array correspondiente con el mismo formato. Nada más. Ojo:
+- `pv`: la partícula debe aparecer como palabra suelta en `ex` (Particle Rush y el quiz la reemplazan por `____`) y estar en `PS`/`HINT`.
+- `co`: la primera palabra de `w` es la que se pregunta; dar 2 distractores.
+- `rep`: el verbo conjugado entre `*…*` en la última columna; `cats` solo con claves de `CAT`.
+- `os`: adjetivos en el orden correcto.
+- La pestaña Adjectives muestra `"List (50)"` fijo: actualizarlo si cambia el número de `ADJ`.
+
+### Agregar una categoría nueva
+
+1. Nuevo array + `XX.forEach(... add({t:'xx', w, es, ex, ...}))`.
+2. `LBL` (etiqueta del chip del reel).
+3. CSS `.c-xx{--rb:…;--rc:…;--ac:…}` (fondo, texto, acento). Revisar contraste de `.ex span.hl` y `.tile.r`.
+4. `CATS` (chip en el feed principal).
+5. `WT` (entra en el plan semanal: 5 por semana) y `TN` (nombre en Week y en el prompt del tutor).
+6. `stage(it)` (animación; por defecto usa `.snap` con dos fichas) y `sub(it)` (línea de pista).
+7. `qFor(it)` / `quiz()` si necesita un tipo de pregunta propio (por defecto: "What does it mean?").
+8. Juegos: añadir a `GAMES` si aplica (y su reto en `CH`).
+
+## Funcionalidades (pestañas de `nav`)
+
+- **Reels** (`#v-feed`): feed vertical con `scroll-snap`, chips de categoría (`CATS`: This week, B2 core, All, y una por tipo). `makeFeed()` carga en lotes de 12 con `IntersectionObserver`; cada **4 reels** inserta un **quick check** sobre esos 4 (`quiz(pool, recent)`), cada 13 una **mystery box** (10–50 XP). Botones: escuchar, escuchar a 0.7×, guardar (corazón), practicar con Claude. **Voz** con `speechSynthesis` (voz en-US) y **karaoke** (resalta palabra por palabra con `onboundary`, con fallback por temporizador). "Auto voice" lee cada reel al aparecer. Ver un reel da 2 XP. Teclado: ↑/↓ y espacio.
+- **Week** (`#v-week`): cada **lunes** (`weekId()` = fecha del lunes) `ensureWeek()` elige **5 expresiones por tipo de `WT`** sin repetir (registro en `S.used`; cuando un tipo se agota, se reinicia ese tipo). Segmentos: My week (lista con check de "learned"), Reels, Practice (10 rondas) y **Sunday quiz**: se abre el **domingo** (o queda pendiente si no se hizo); una pregunta por expresión; lo fallado vuelve como **"Review"** la semana siguiente (`S.review` → `wk[id].rev`).
+- **Adjectives** y **Reporting** (`topic()`): cada una con segmentos **Reels**, juego (Upgrade Rush / Pattern Pro), **Match** y **List**.
+- **Games** (`GAMES`): Mixed Match, Particle Rush, Collocation Clash, Upgrade Rush, Pattern Pro, OSASCOMP, Word Pairs, Idiom Rush. Motor común `mc()` (por tiempo `secs` o por rondas `rounds`); Match y OSASCOMP tienen lógica propia.
+- **Profile** (`mRender()`): 3 **retos diarios** de `CH` (elegidos por hash del día, +30 XP al reclamar), racha, meta diaria (`GOAL = 60` XP), stats y **expresiones guardadas**.
+- **"Practice with Claude"** (botón del header y de cada reel): arma un prompt (`TBASE` + `weekText()` con la semana actual, fallos y conocidas + modo de `TMODES`: Writing, Conversation, Speaking, Oral quiz, Explain, Check homework; o "use" para una sola expresión), lo **copia** y abre `https://claude.ai/new?q=…`. **No usa la API de Anthropic, a propósito** (así Andrés no paga aparte). No agregar llamadas a la API.
+
+Gamificación: `addXP()` suma XP total y del día; al llegar a `GOAL` sube la racha. Nivel = `floor(sqrt(xp/50)) + 1`.
+
+## Estado (`localStorage`)
+
+Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra desde `b2reels.v1` si existe).
+
+| Campo | Qué es |
+|---|---|
+| `xp` | XP total |
+| `streak` | días de racha (se muestra 0 si `goalDay` no es hoy ni ayer: `streakNow()`) |
+| `goalDay` | último día (`YYYY-MM-DD`) en que se cumplió la meta diaria |
+| `saved` | array de `key` guardadas (corazón) |
+| `views` | reels vistos en total |
+| `day` | día al que corresponde `t` |
+| `t` | contadores **del día** (se reinicia al cambiar de día): `xp, views, quiz, combo, saved, match, part, coll, ord, up, pat, tutor, claimed[]` |
+| `wk` | `{ [lunesYYYY-MM-DD]: { keys[], rev[], known[], score } }` — máximo 10 semanas |
+| `used` | `key` ya asignadas en semanas anteriores (para no repetir) |
+| `review` | `key` falladas en el quiz de esta semana → pasan a `rev` de la próxima |
+| `auto` | Auto voice activado |
+
+- **No hay sincronización entre dispositivos todavía**: el progreso vive solo en ese navegador.
+- **Nunca cambies el formato de `S` (ni las `key`) sin migrar los datos existentes** (seguir el patrón de `b2reels.v1` → `v2`).
+
+## Reglas al hacer cambios
+
+1. **Cada cambio en `index.html` → subir la versión de caché en `sw.js`** (`const C='b2reels-vN'` → `N+1`). Si no, el iPhone sigue mostrando la versión vieja.
+2. **Validar la sintaxis del JS antes de commit**:
+   ```bash
+   sed -n '/^<script>$/,/^<\/script>$/p' index.html | sed '1d;$d' > /tmp/b2.js && node --check /tmp/b2.js
+   ```
+3. **Mantener el diseño**: fuente Archivo; colores planos por categoría (azul `#2340ff`, coral `#ff5a36`, amarillo `#ffc928`, más los de cada `.c-<tipo>`); objetivos táctiles de **al menos 44 px**; light/dark con `light-dark()`; respetar `prefers-reduced-motion`; **sin frameworks ni build**. Todo sigue en un solo `index.html`.
+4. **Commits pequeños, mensajes en inglés, push a `main`**. Vercel publica solo.
+5. Después de publicar, **recordarle a Andrés cerrar y abrir la app en el iPhone** (a veces hay que cerrarla dos veces para que el service worker tome la versión nueva).
+6. Antes de acciones destructivas (borrar archivos, force push, cambiar config de Vercel), explicar y pedir confirmación.
+
+## Ideas pendientes (no hacer sin que lo pida)
+
+1. **Login y sincronización con Supabase**: proyecto nuevo (no el de `english-app`), tabla `progress` con RLS por usuario, migrando lo que haya en `localStorage` en el primer login.
+2. **Recordatorios diarios con notificaciones push** estilo Duolingo: Web Push (en iOS solo funciona con la PWA instalada) + cron de Vercel.
+3. **Más contenido B2 y C1** en todas las categorías.
