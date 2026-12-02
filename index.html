@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2340ff">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="B2 Reels">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -495,6 +495,14 @@ else h='<p class="mut">Get a notification at 7 PM if you haven\'t hit your daily
 return`<div class="card"><b>Daily reminder${P.on?'<span class="tag">ON</span>':''}</b>${h}</div>`}
 if(P.on)setTimeout(()=>pSync(true),1500);
 
+/* ---------- backup / restore: S as a text code "B2R1:<base64 json>" (same format as localStorage b2reels.v2) ---------- */
+const bkCode=()=>'B2R1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+async function bkCopy(){const c=bkCode();try{await navigator.clipboard.writeText(c);toast('Backup code copied. Save it in Notes')}catch(e){prompt('Copy this backup code and save it:',c)}}
+function bkRestore(){const t=(prompt('Paste your backup code:')||'').trim();if(!t)return;let o=null;
+try{if(!t.startsWith('B2R1:'))throw 0;o=JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));if(typeof o!=='object'||typeof o.xp!=='number'||!Array.isArray(o.saved))throw 0}catch(e){toast('That code is not valid');return}
+if(!confirm(`Restore ${o.xp} XP and a ${o.streak||0}-day streak? This replaces the progress on this device.`))return;
+try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){toast('Could not save');return}location.reload()}
+
 /* ---------- challenges + profile ---------- */
 const CH=[['v15','Watch 15 reels',()=>S.t.views,15],['q5','Get 5 quick checks right',()=>S.t.quiz,5],['c4','Reach a x4 combo in the feed',()=>S.t.combo,4],['m40','Win a Match in under 40 s',()=>S.t.match&&S.t.match<40?1:0,1],['p8','8 correct in Particle Rush',()=>S.t.part,8],['k6','6 in a row in Collocation Clash',()=>S.t.coll,6],['s3','Save 3 expressions',()=>S.t.saved,3],['o6','Finish an OSASCOMP round',()=>S.t.ord,6],['u10','10 upgrades in Upgrade Rush',()=>S.t.up,10],['r5','5 in a row in Pattern Pro',()=>S.t.pat,5],['t1','Practice once with Claude',()=>S.t.tutor||0,1]];
 function todays(){const h=[...S.day].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%CH.length;return[h,(h+3)%CH.length,(h+7)%CH.length].map(i=>CH[i])}
@@ -503,8 +511,9 @@ $('#mpad').innerHTML=`<div class="card hero">${wolfSVG(wMood())}<div><span class
 todays().map(([id,t,f,g])=>{const v=Math.min(f(),g),done=v>=g,cl=S.t.claimed.includes(id);return`<div class="card"><div class="row"><b>${t}</b><span class="mut">${v}/${g}</span></div><div class="bar"><i style="width:${v/g*100}%"></i></div><button class="btn" data-c="${id}" ${!done||cl?'disabled':''}>${cl?'Claimed':'Claim +30 XP'}</button></div>`}).join('')+
 `<h3>Your progress</h3><div class="stats"><div><b>${lv}</b>Level</div><div><b>${S.xp}</b>Total XP</div><div><b>${S.views}</b>Reels watched</div><div><b>${ALL.length}</b>Expressions in the app</div></div>
 <div class="card"><b>My saved expressions (${sv.length})</b>${sv.length?sv.map(i=>`<div class="sv"><div><b>${esc(i.w)}</b><small>${LBL[i.t]} · ${esc(i.es)}</small></div><button data-p="${i.i}" aria-label="Listen">${IC.play}</button><button data-r="${esc(i.key)}" aria-label="Remove">${IC.x}</button></div>`).join(''):'<p class="mut">Tap the heart on a reel to save it here and review it later.</p>'}</div>
-<p class="mut">Progress is saved in this browser. The voice uses your device's English voice.</p>`;
-const m=$('#mpad');if($('#pon'))$('#pon').onclick=pOn;if($('#poff'))$('#poff').onclick=pOff;m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.t.claimed.push(b.dataset.c);addXP(30);burst();mRender()});
+<div class="card"><b>Backup</b><p class="mut">Progress is saved only on this device. Copy a backup code before reinstalling the app or switching phones, then restore it there.</p><div class="grid2"><button class="btn ghost" id="bkc">Copy backup code</button><button class="btn ghost" id="bkr">Restore</button></div></div>
+<p class="mut">The voice uses your device's English voice.</p>`;
+const m=$('#mpad');if($('#pon'))$('#pon').onclick=pOn;if($('#poff'))$('#poff').onclick=pOff;$('#bkc').onclick=bkCopy;$('#bkr').onclick=bkRestore;m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.t.claimed.push(b.dataset.c);addXP(30);burst();mRender()});
 m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w+'. '+i.ex)});
 m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;S.saved=S.saved.filter(x=>x!==k);save();mRender();document.querySelectorAll('.reel[data-k]').forEach(r=>{if(ALL[r.dataset.k].key===k)r.querySelector('.like').classList.remove('on')})})}
 

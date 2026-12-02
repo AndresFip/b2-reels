@@ -17,7 +17,7 @@ Web app personal de estudio de inglés para Andrés (nivel **B2 → C1**, estudi
 | `index.html` | **Toda la app**: HTML + `<style>` + un `<script>` con JS vanilla dentro de un bloque `{ … }`. Sin framework, bundler ni build. |
 | `sw.js` | Service worker. Caché `b2reels-vN`, estrategia **network-first** con fallback a caché (offline). Borra cachés viejas en `activate`. |
 | `manifest.json` | PWA instalable (`display: standalone`, color `#2340ff`). |
-| `icon-192.png`, `icon-512.png` | Íconos (el de 512 es `maskable`). |
+| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Íconos: cabeza del lobo sobre azul `#2340ff` (el de 512 es `maskable`, con margen de seguridad; el de 180 para iOS lleva la cara más grande). **iOS usa `apple-touch-icon` también como ícono de las notificaciones** (ignora el `icon` del push) y solo lo toma al agregar la app a la pantalla de inicio. |
 
 | `api/push.js` | Función de Vercel. `POST /api/push` guarda la suscripción push y el progreso (`goal_day`, `streak`) en Supabase, o la borra con `off`. |
 | `api/cron.js` | Función de Vercel que corre el cron diario y manda el recordatorio a quien no haya cumplido la meta hoy (hora de Bogotá). Protegida con `CRON_SECRET`. |
@@ -120,6 +120,7 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 | `auto` | Auto voice activado |
 
 - **No hay sincronización entre dispositivos todavía**: el progreso vive solo en ese navegador.
+- **Backup manual** en Profile: "Copy backup code" genera `B2R1:` + base64 del JSON de `S` (`bkCopy()`), y "Restore" lo valida, lo escribe en `b2reels.v2` y recarga (`bkRestore()`). En iOS, borrar la PWA de la pantalla de inicio borra su `localStorage`, así que hay que hacer backup antes de reinstalarla. Si cambias el formato de `S`, `bkRestore()` también tiene que migrar códigos viejos.
 - **Nunca cambies el formato de `S` (ni las `key`) sin migrar los datos existentes** (seguir el patrón de `b2reels.v1` → `v2`).
 
 ## Reglas al hacer cambios
