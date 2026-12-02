@@ -19,7 +19,22 @@ Web app personal de estudio de inglés para Andrés (nivel **B2 → C1**, estudi
 | `manifest.json` | PWA instalable (`display: standalone`, color `#2340ff`). |
 | `icon-192.png`, `icon-512.png` | Íconos (el de 512 es `maskable`). |
 
-Única dependencia externa: fuente **Archivo** (Google Fonts, pesos 500/700/800/900).
+| `api/push.js` | Función de Vercel. `POST /api/push` guarda la suscripción push y el progreso (`goal_day`, `streak`) en Supabase, o la borra con `off`. |
+| `api/cron.js` | Función de Vercel que corre el cron diario y manda el recordatorio a quien no haya cumplido la meta hoy (hora de Bogotá). Protegida con `CRON_SECRET`. |
+| `api/_db.js` | Helper REST de Supabase (los archivos con `_` no se publican como endpoint). |
+| `vercel.json` | Cron `0 0 * * *` (00:00 UTC = **7 p. m. Bogotá**). En el plan Hobby puede llegar en cualquier momento de esa hora. |
+| `package.json` | Solo para la dependencia `web-push` de las funciones. **El frontend sigue sin build.** |
+
+Única dependencia externa del frontend: fuente **Archivo** (Google Fonts, pesos 500/700/800/900).
+
+### Notificaciones (Web Push)
+
+- Supabase: tabla `public.b2_push` (`id uuid pk`, `subscription jsonb`, `goal_day date`, `streak int`, `updated_at`), con **RLS activado y sin políticas**. Solo el servidor accede, con la llave secreta.
+- Variables de entorno en Vercel: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`. **Nunca** al repo. La llave pública VAPID también está en `index.html` (`VAPID`); si se regeneran las llaves, actualizar las dos y los dispositivos tienen que volver a activar los recordatorios.
+- Frontend: tarjeta "Daily reminder" en Profile (`rmCard()`, `pOn()`, `pOff()`). `pSync()` avisa al servidor al cumplir la meta (`addXP`) y refresca la suscripción al abrir la app. Estado en `localStorage` **`b2reels.push`** = `{id: uuid del dispositivo, on}`, separado de `S`.
+- `sw.js` maneja `push` (muestra la notificación) y `notificationclick` (abre o enfoca la app).
+- En iPhone solo funciona con la PWA instalada en la pantalla de inicio (iOS 16.4+). El permiso se pide desde un toque.
+- Probar el cron a mano: `curl -H "Authorization: Bearer $CRON_SECRET" https://b2-reels.vercel.app/api/cron`.
 
 **Idioma de la interfaz: todo en inglés.** Solo las traducciones de cada expresión (campo `es`) van en español. (El prompt del tutor pide a Claude explicar errores en español, eso es intencional.)
 
@@ -122,5 +137,4 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 ## Ideas pendientes (no hacer sin que lo pida)
 
 1. **Login y sincronización con Supabase**: proyecto nuevo (no el de `english-app`), tabla `progress` con RLS por usuario, migrando lo que haya en `localStorage` en el primer login.
-2. **Recordatorios diarios con notificaciones push** estilo Duolingo: Web Push (en iOS solo funciona con la PWA instalada) + cron de Vercel.
-3. **Más contenido B2 y C1** en todas las categorías.
+2. **Más contenido B2 y C1** en todas las categorías.
