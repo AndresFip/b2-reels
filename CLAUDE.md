@@ -29,7 +29,7 @@ Web app personal de estudio de inglés para Andrés (nivel **B2 → C1**, estudi
 
 ### Notificaciones (Web Push)
 
-- Supabase: tabla `public.b2_push` (`id uuid pk`, `subscription jsonb`, `goal_day date`, `streak int`, `updated_at`), con **RLS activado y sin políticas**. Solo el servidor accede, con la llave secreta.
+- Supabase (proyecto **"B2 Reels"**, ref `pcutvqhlvtjzrravujak`; el SQL está en `sql/`): tabla `public.b2_push` (`id uuid pk`, `subscription jsonb`, `goal_day date`, `streak int`, `updated_at`), con **RLS activado y sin políticas**. Solo el servidor accede, con la llave secreta.
 - Variables de entorno en Vercel: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`. **Nunca** al repo. La llave pública VAPID también está en `index.html` (`VAPID`); si se regeneran las llaves, actualizar las dos y los dispositivos tienen que volver a activar los recordatorios.
 - Frontend: tarjeta "Daily reminder" en Profile (`rmCard()`, `pOn()`, `pOff()`). `pSync()` avisa al servidor al cumplir la meta (`addXP`) y refresca la suscripción al abrir la app. Estado en `localStorage` **`b2reels.push`** = `{id: uuid del dispositivo, on}`, separado de `S`.
 - `sw.js` maneja `push` (muestra la notificación) y `notificationclick` (abre o enfoca la app).
@@ -119,7 +119,14 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 | `review` | `key` falladas en el quiz de esta semana → pasan a `rev` de la próxima |
 | `auto` | Auto voice activado |
 
-- **No hay sincronización entre dispositivos todavía**: el progreso vive solo en ese navegador.
+- **Sincronización en la nube (opcional, con login):** sección `cloud sync` de `index.html`.
+  - Login con **código por email** (Supabase Auth OTP, 8 dígitos en este proyecto). No se usa magic link porque en iOS abre Safari y no la PWA. Las plantillas "Magic Link" y "Confirm signup" de Supabase deben mostrar `{{ .Token }}` (ver `sql/email-code-template.html`).
+  - Se usa `fetch` directo a `/auth/v1/*` y `/rest/v1/progress`, **sin supabase-js**. La URL y la **publishable key** (pública) están en `SB`/`SBK`.
+  - Sesión en `localStorage` **`b2reels.auth`** = `{at, rt, exp, email, uid, last}`. `token()` refresca el access token.
+  - Tabla `public.progress(user_id pk = auth.uid(), data jsonb = S, updated_at)`, con RLS: cada usuario solo lee, inserta o actualiza su propia fila. El SQL está en `sql/progress.sql`.
+  - `cloudSync()`: pull → `mergeS(local, nube)` → aplica en el mismo objeto (mantiene la identidad de `WEEK`) → push. Se dispara 4 s después de cada `save()`, al abrir la app y al entrar o salir de ella.
+  - `mergeS` no pierde progreso: máximo en XP y vistas, racha según la meta más reciente, unión de `saved`, `used`, `review` y retos; contadores del mismo día por máximo; si una semana está en los dos lados, gana la lista de la nube, `known` se une y `score` toma el máximo. **Si agregas campos a `S`, decide cómo se combinan en `mergeS`.**
+  - Sin login, todo funciona igual que antes, solo en local.
 - **Backup manual** en Profile: "Copy backup code" genera `B2R1:` + base64 del JSON de `S` (`bkCopy()`), y "Restore" lo valida, lo escribe en `b2reels.v2` y recarga (`bkRestore()`). En iOS, borrar la PWA de la pantalla de inicio borra su `localStorage`, así que hay que hacer backup antes de reinstalarla. Si cambias el formato de `S`, `bkRestore()` también tiene que migrar códigos viejos.
 - **Nunca cambies el formato de `S` (ni las `key`) sin migrar los datos existentes** (seguir el patrón de `b2reels.v1` → `v2`).
 
@@ -137,5 +144,4 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 
 ## Ideas pendientes (no hacer sin que lo pida)
 
-1. **Login y sincronización con Supabase**: proyecto nuevo (no el de `english-app`), tabla `progress` con RLS por usuario, migrando lo que haya en `localStorage` en el primer login.
-2. **Más contenido B2 y C1** en todas las categorías.
+1. **Más contenido B2 y C1** en todas las categorías.
