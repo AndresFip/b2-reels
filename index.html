@@ -380,11 +380,12 @@ const ids=Object.keys(S.wk).sort();while(ids.length>10)delete S.wk[ids.shift()];
 const WEEK=ensureWeek();
 WT.forEach(t=>{if(!WEEK.keys.some(k=>k.startsWith(t+':'))){const ch=shuffle(byT(t).filter(x=>!S.used.includes(x.key))).slice(0,5).map(x=>x.key);WEEK.keys.push(...ch);S.used.push(...ch);save()}});
 const wkItems=w=>[...w.keys,...w.rev].map(k=>ALL.find(x=>x.key===k)).filter(Boolean);
-/* this week's items of the given types (games only ask these) */
-const wkT=(...ts)=>wkItems(WEEK).filter(x=>ts.includes(x.t));
+/* items of the given types from this week + the previous one (games only ask these) */
+const prevWeek=()=>S.wk[Object.keys(S.wk).filter(id=>id<weekId()).sort().pop()];
+const wkT=(...ts)=>{const p=prevWeek();return[...new Set([...wkItems(WEEK),...(p?wkItems(p):[])])].filter(x=>ts.includes(x.t))};
 /* endless draw: goes through every item before repeating, never the same one twice in a row */
 const deck=its=>{let d=[],last=null;return()=>{if(!d.length){d=shuffle(its);if(d.length>1&&d[d.length-1]===last)d.unshift(d.pop())}return last=d.pop()}};
-/* n wrong options: this week's first, topped up from the whole topic if there aren't enough */
+/* n wrong options: from those two weeks first, topped up from the whole topic if there aren't enough */
 const wrong=(q,n,f)=>{const a=f(q),o=l=>shuffle([...new Set(l.map(f))].filter(x=>x!==a));return[...new Set([...o(wkT(q.t)),...o(byT(q.t))])].slice(0,n)};
 const WKSET=()=>new Set([...WEEK.keys,...WEEK.rev]);
 const pendingQuiz=()=>{const cur=weekId();return Object.keys(S.wk).sort().find(id=>S.wk[id].score==null&&(id<cur||(id===cur&&isSun())))};
@@ -430,7 +431,7 @@ const q=qs[k++];let pos=0;gs(g,k+'/'+qs.length);g.querySelector('.qe').textConte
 const box=g.querySelector('.qo');box.innerHTML=shuffle(q.adjs).map(a=>`<button class="mt" data-w="${esc(a[0])}">${esc(a[0])}</button>`).join('');
 box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.w===q.adjs[pos][0]){if(pos===0)bl.innerHTML='';bl.insertAdjacentHTML('beforeend',`<span>${esc(b.dataset.w)}<small style="display:block;font-size:11px;color:var(--mut)">${OSN[q.adjs[pos][1]]}</small></span>`);b.classList.add('ok');pos++;if(pos===q.adjs.length){bl.insertAdjacentHTML('beforeend',`<b>${esc(q.n)}</b>`);speakText(q.w);setTimeout(next,1100)}}else{miss++;b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad')}})};next()}
 const GAMES={match:['Mixed Match','Match 5 expressions with their meaning. Each mistake adds 3 s.','var(--blue)',(g,b)=>gMatch(g,wkT(...WT.filter(t=>t!=='os')),b)],part:['Particle Rush','45 s: up, out, off, away…? Complete the phrasal verb.','#3b55ff',gPart],coll:['Collocation Clash','Make or do? Heavy or strong? 10 rounds.','#c99600',gColl],up:['Upgrade Rush','45 s: turn A1 adjectives into B2 ones.','#0f8f8c',gUp],pat:['Pattern Pro','Reporting verbs: -ing, to, sb to or that?','var(--coral)',gPat],ord:['OSASCOMP','Tap the adjectives in the right order.','#d9508f',gOrder],pair:['Word Pairs','45 s: easy-____? safe and ____? Complete the pair.','#c77800',gPair],idm:['Idiom Rush','45 s: what does each idiom mean?','#7c4dff',gIdiom]};
-function gMenu(){endGame();const g=$('#gpad');g.innerHTML=`<h3>Games</h3><p class="mut">Games only use this week's expressions. See them first in Week.</p>`+Object.entries(GAMES).map(([k,[t,d,c]])=>`<button class="gcard" style="background:${c}" data-g="${k}"><b>${t}</b><span>${d}</span></button>`).join('');
+function gMenu(){endGame();const g=$('#gpad');g.innerHTML=`<h3>Games</h3><p class="mut">Games mix this week's expressions with last week's, so you keep reviewing.</p>`+Object.entries(GAMES).map(([k,[t,d,c]])=>`<button class="gcard" style="background:${c}" data-g="${k}"><b>${t}</b><span>${d}</span></button>`).join('');
 g.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>GAMES[b.dataset.g][3](g,gMenu))}
 
 /* ---------- topic tabs (adjetivos / reporting) ---------- */
