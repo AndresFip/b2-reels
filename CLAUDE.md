@@ -158,5 +158,5 @@ Plan acordado con Andrés (su profesor quiere usarla para enseñar):
 2. **Ilustraciones SVG propias para las 304 expresiones** (decisión de Andrés: SVG dibujados en código, estilo plano como el lobo, sin imágenes externas ni IA). Se hacen **por tandas, una categoría por commit**, y se muestran en el área `.st` del reel.
 
 Estado:
-- [~] 1. Responsive: CSS hecho (media queries ≥768px y ≥1000px horizontal, botones prev/next `.fnav` con mouse). Falta verlo en navegador antes de push.
+- [x] 1. Responsive (media queries ≥768px y ≥1000px horizontal; botones prev/next `.fnav` solo con mouse). Verificado con capturas headless (Brave) en 1440×900, 1180×820, 820×1180 y 393×852.
 - [ ] 2. Ilustraciones: PV (40) · ADJ (50) · REP (78) · OS (16) · ID (32) · CO (24) · SL (14) · CMP (24) · BIN (26)
