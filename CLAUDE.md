@@ -89,6 +89,14 @@ Añadir la entrada al array correspondiente con el mismo formato. Nada más. Ojo
 7. `qFor(it)` / `quiz()` si necesita un tipo de pregunta propio (por defecto: "What does it mean?").
 8. Juegos: añadir a `GAMES` si aplica (y su reto en `CH`).
 
+## Ilustraciones (`ill.js`)
+
+- `ill.js` (se carga antes del script principal) define `window.ILL = { '<key>': () => svg }`, una escena por expresión con la misma `key` de `ALL` (`'pv:roll out'`). `stage(it)` muestra la ilustración si existe y, si no, la animación de siempre. Es la única excepción a "todo en un `index.html`": 304 SVG lo harían inmanejable.
+- Dibujadas en código, sin imágenes externas. Tarjeta clara de 320×240 (`card(fondo, ...partes)`), contorno oscuro de 3 px (clase `o`), paleta de la app. El protagonista es una versión chibi del lobo: `wolf(x, y, escala, {m: ánimo, la/ra: manos, f: espejo, acc: 'tie hat pack phones glasses cap', hold, sweat})`. Personas: `person(...)` con `sk/sh/hr/hs`. Hay utilería reutilizable (laptop, monitor, phone, bubble, think, bulb, cal, car, house, tree, server…) y fondos (`bgIn`, `bgOut`, `bgOffice`, `bgNight`, `bgDesert`).
+- Animaciones: clases `a-*` en grupos `A(clase, estilo, ...)`. **Nunca** pongas `transform` de SVG en el mismo elemento que una clase `a-*` (la animación CSS lo reemplaza): envuélvelo con `g(...)`. Se pausan fuera de pantalla (`.reel:not(.vis) .st *`) y se apagan con reduced motion.
+- En celular la ilustración se ajusta al alto que deja el texto (`container-type:size` en `.st` + `cqh`).
+- Para revisar una tanda, renderiza una hoja con todas las escenas (`ILL[k]()` en una cuadrícula) y toma una captura con Brave headless.
+
 ## Voz (audios pregenerados)
 
 - **Todo lo que la app dice está pregrabado** en `au/<hash>.mp3` (mono, 48 kbps): cada `w`, cada `ex` y el `dir` de los reporting verbs (683 clips, ~10 MB). `<hash>` = FNV-1a de 32 bits del texto en hex (`auName()` en `index.html` = `fnv1a()` en `tools/tts.py`, sobre unidades UTF-16).
@@ -168,4 +176,4 @@ Plan acordado con Andrés (su profesor quiere usarla para enseñar):
 Estado:
 - [x] 0. Voz pregenerada con Kokoro para no depender de las voces del sistema (en Linux sin speech-dispatcher no sonaba).
 - [x] 1. Responsive (media queries ≥768px y ≥1000px horizontal; botones prev/next `.fnav` solo con mouse). Verificado con capturas headless (Brave) en 1440×900, 1180×820, 820×1180 y 393×852.
-- [ ] 2. Ilustraciones: PV (40) · ADJ (50) · REP (78) · OS (16) · ID (32) · CO (24) · SL (14) · CMP (24) · BIN (26)
+- [ ] 2. Ilustraciones: ✅ PV (40) · ADJ (50) · REP (78) · OS (16) · ID (32) · CO (24) · SL (14) · CMP (24) · BIN (26)
