@@ -337,8 +337,21 @@ function hud(){$('#stk').textContent=streakNow();const lv=Math.floor(Math.sqrt(S
 /* ---------- voice ---------- */
 let vt=null,vq=null,vOK=false;
 const hasV=()=>'speechSynthesis' in window;
-/* iOS/Chrome only allow speech after a user gesture: speak a silent utterance on the first tap, then auto voice can play while scrolling */
-function unlockV(e){if(vOK||!hasV())return;vOK=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);
+/* Pre-recorded clips: tools/tts.py renders every spoken text with Kokoro to au/<fnv1a hash>.mp3, so the app sounds the same
+   on any device, with nothing to install. Clips are fetched as blobs (no Range requests, so the service worker can cache
+   them for offline use). The browser's own speech is only a fallback (offline before a clip was cached, or a text without a clip). */
+const auName=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+const AU=new Audio();AU.preload='auto';const auC=new Map();let pSeq=0,kR=0;
+const clip=t=>{t=String(t).trim();if(!auC.has(t))auC.set(t,fetch('/au/'+auName(t)+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{auC.delete(t);throw e}));return auC.get(t)};
+/* parts: [{t: text, w: onWord(charIndex) for karaoke}] — played one after another; done() at the end */
+function play(parts,rate,done){stop();const my=pSeq;
+Promise.all(parts.map(p=>clip(p.t))).then(urls=>{let i=0;const next=()=>{cancelAnimationFrame(kR);if(my!==pSeq)return;if(i>=parts.length){done&&done();return}
+const p=parts[i],u=urls[i++];AU.src=u;AU.defaultPlaybackRate=AU.playbackRate=rate;AU.preservesPitch=true;AU.onended=next;
+if(p.w){const L=p.t.length,tick=()=>{if(my!==pSeq)return;if(AU.duration)p.w(Math.min(L-1,Math.floor(AU.currentTime/AU.duration*L)));kR=requestAnimationFrame(tick)};kR=requestAnimationFrame(tick)}
+AU.play().catch(()=>{if(my===pSeq)ttsSeq(parts,rate,done)})};next()}).catch(()=>{if(my===pSeq)ttsSeq(parts,rate,done)})}
+/* iOS/Chrome only allow sound after a user gesture: play a silent clip (and a silent utterance) on the first tap, then auto voice can play while scrolling */
+const SIL=URL.createObjectURL(new Blob([new Uint8Array([82,73,70,70,44,0,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0,100,97,116,97,8,0,0,0,128,128,128,128,128,128,128,128])],{type:'audio/wav'}));
+function unlockV(e){if(vOK)return;vOK=true;AU.src=SIL;AU.play().catch(()=>{});if(hasV()){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
 if(e.target.closest&&e.target.closest('button'))return;const f=activeFeed;if(S.auto&&f&&f.cur&&f.cur.dataset.k&&f.el.offsetParent)speakItem(f.cur,1)}
 ['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockV,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){vOK=false;stop()}});
@@ -348,13 +361,14 @@ function voice(){const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]US/
 function say(text,rate,onWord,onEnd){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;const v=voice();if(v)u.voice=v;
 if(onWord){u.onboundary=e=>{if(e.name==='word'||e.name===undefined){u._b=1;onWord(e.charIndex)}};u.onstart=()=>{let c=0,ws=text.split(' '),k=0;clearInterval(vt);vt=setInterval(()=>{if(u._b||k>=ws.length){clearInterval(vt);return}onWord(c);c+=ws[k++].length+1},330/rate)}}
 u.onend=()=>{clearInterval(vt);onEnd&&onEnd()};speechSynthesis.speak(u)}
-/* Linux Chrome/Brave without speech-dispatcher has the API but no voices: say so instead of staying silent (voices load async, so recheck once) */
+/* fallback: browser speech. Linux Chrome/Brave without speech-dispatcher has the API but no voices: say so instead of staying silent */
 let noVT=0;function noVoice(){if(speechSynthesis.getVoices().length||noVT)return;noVT=setTimeout(()=>{noVT=0;if(!speechSynthesis.getVoices().length)toast('No voices installed on this device')},900)}
-function speakItem(el,rate){if(!hasV()){toast('Your browser has no voice support');return}noVoice();const it=ALL[el.dataset.k];
+function ttsSeq(parts,rate,done){if(!hasV()){toast('Sound is not available right now');return}noVoice();fresh(()=>parts.forEach((p,i)=>say(p.t,p.w?rate:rate*.92,p.w,i===parts.length-1?done:null)))}
+function speakItem(el,rate){const it=ALL[el.dataset.k];
 const sp=[...el.querySelectorAll('.ex span')];let c=0;const st=it.ex.split(' ').map(w=>{const s=c;c+=w.length+1;return s});const clr=()=>sp.forEach(s=>s.classList.remove('hl'));
-clr();fresh(()=>{(it.say||[it.w]).forEach(t=>say(t,rate*.92));say(it.ex,rate,ci=>{let i=0;while(i+1<st.length&&st[i+1]<=ci)i++;clr();sp[i]&&sp[i].classList.add('hl')},clr)})}
-function speakText(t){if(!hasV())return;fresh(()=>say(t,.95))}
-const stop=()=>{clearTimeout(vq);clearInterval(vt);if(hasV())speechSynthesis.cancel()};
+clr();play([...(it.say||[it.w]).map(t=>({t})),{t:it.ex,w:ci=>{let i=0;while(i+1<st.length&&st[i+1]<=ci)i++;clr();sp[i]&&sp[i].classList.add('hl')}}],rate,clr)}
+function speakText(...ts){play(ts.map(t=>({t})),1)}
+const stop=()=>{pSeq++;cancelAnimationFrame(kR);AU.onended=null;AU.pause();clearTimeout(vq);clearInterval(vt);if(hasV())speechSynthesis.cancel()};
 
 /* ---------- reels ---------- */
 const norm=w=>w.toLowerCase().replace(/[^a-z'-]/g,'');
@@ -477,7 +491,7 @@ const isFeed=seg==='reels';T.feed.el.hidden=!isFeed;pad.hidden=isFeed;
 if(isFeed){activeFeed=T.feed;if(!T.feed.pool.length)T.feed.set(byT(t));return}
 activeFeed=null;pad.scrollTop=0;const back=()=>topic(t,'reels');
 if(seg==='list'){const its=byT(t);pad.innerHTML=`<h3>${t==='adj'?'50 adjectives to describe places':'Reporting verbs'}</h3><p class="mut">${t==='adj'?'A1 → B1/B2, with the phrasal verb from each example.':'Verb, pattern and a reported-speech example.'}</p><div class="card">${its.map(i=>`<div class="sv"><div><b>${t==='adj'?esc(i.a1)+' → '+esc(i.w):esc(i.w)+' '+esc(i.pat)}</b><small>${esc(i.es)}${t==='adj'?' · '+esc(i.pv)+' = '+esc(i.pves):''}</small><small>${esc(i.ex)}</small></div><button data-p="${i.i}" aria-label="Listen">${IC.play}</button></div>`).join('')}</div>`;
-pad.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w+'. '+i.ex)});return}
+pad.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w,i.ex)});return}
 if(seg==='match')return t==='adj'?gMatch(pad,wkT('adj'),back,x=>x.a1,x=>x.w):gMatch(pad,wkT('rep'),back);
 if(seg==='up')return gUp(pad,back);if(seg==='pat')return gPat(pad,back)}
 
@@ -599,7 +613,7 @@ todays().map(([id,t,f,g])=>{const v=Math.min(f(),g),done=v>=g,cl=S.t.claimed.inc
 ${syncCard()}<div class="card"><b>Backup</b><p class="mut">Progress is saved only on this device. Copy a backup code before reinstalling the app or switching phones, then restore it there.</p><div class="grid2"><button class="btn ghost" id="bkc">Copy code</button><button class="btn ghost" id="bkr">Restore</button></div></div>
 <p class="mut">The voice uses your device's English voice.</p>`;
 const m=$('#mpad');if($('#pon'))$('#pon').onclick=pOn;if($('#poff'))$('#poff').onclick=pOff;$('#bkc').onclick=bkCopy;$('#bkr').onclick=bkRestore;syncBind();m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.t.claimed.push(b.dataset.c);addXP(30);burst();mRender()});
-m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w+'. '+i.ex)});
+m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w,i.ex)});
 m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;S.saved=S.saved.filter(x=>x!==k);save();mRender();document.querySelectorAll('.reel[data-k]').forEach(r=>{if(ALL[r.dataset.k].key===k)r.querySelector('.like').classList.remove('on')})})}
 
 /* ---------- week view ---------- */
@@ -632,7 +646,7 @@ pad.innerHTML=`<h3>Week of ${fmtD(id)} – ${fmtD(end.toLocaleDateString('en-CA'
 [...WT.map(t=>[TN[t],its.filter(x=>x.t===t&&WEEK.keys.includes(x.key))]),['Review (missed in your last quiz)',its.filter(x=>WEEK.rev.includes(x.key))]].filter(([,a])=>a.length).map(([t,a])=>`<div class="card"><b>${t}</b>${a.map(i=>`<div class="sv"><button class="ck${WEEK.known.includes(i.key)?' on':''}" data-k="${esc(i.key)}" aria-label="Mark as learned">${CKI}</button><div><b>${esc(i.w)}</b><small>${esc(i.es)}${i.t==='adj'?' · instead of '+esc(i.a1):i.t==='rep'?' · '+esc(i.pat):''}</small><small>${esc(i.ex)}</small></div><button data-p="${i.i}" aria-label="Listen">${IC.play}</button></div>`).join('')}</div>`).join('');
 pad.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>week('quiz'));
 pad.querySelectorAll('.ck').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=WEEK.known.indexOf(k);if(i<0){WEEK.known.push(k);addXP(2)}else{WEEK.known.splice(i,1);save()}week('list')});
-pad.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w+'. '+i.ex)})}
+pad.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w,i.ex)})}
 function wQuiz(pad,pq){const back=()=>week('list');
 if(!pq){const left=(7-new Date().getDay())%7;pad.innerHTML=`<h3>Sunday quiz</h3><div class="card lock"><b>${WEEK.score!=null?'You already took this week\'s quiz: '+WEEK.score+'%':'Opens on Sunday'}</b><p class="mut">${WEEK.score!=null?'New expressions arrive on Monday.':left+(left===1?' day':' days')+' to go. One question per expression this week; anything you miss comes back for review next week.'}</p></div><button class="btn" id="wp">Practice in the meantime</button>`;$('#wp').onclick=()=>week('prac');return}
 const w=S.wk[pq],its=shuffle(wkItems(w)),res=[];let k=0;

@@ -89,9 +89,17 @@ Añadir la entrada al array correspondiente con el mismo formato. Nada más. Ojo
 7. `qFor(it)` / `quiz()` si necesita un tipo de pregunta propio (por defecto: "What does it mean?").
 8. Juegos: añadir a `GAMES` si aplica (y su reto en `CH`).
 
+## Voz (audios pregenerados)
+
+- **Todo lo que la app dice está pregrabado** en `au/<hash>.mp3` (mono, 48 kbps): cada `w`, cada `ex` y el `dir` de los reporting verbs (683 clips, ~10 MB). `<hash>` = FNV-1a de 32 bits del texto en hex (`auName()` en `index.html` = `fnv1a()` en `tools/tts.py`, sobre unidades UTF-16).
+- Generados con **Kokoro** (modelo abierto, licencia Apache 2.0: se puede vender), voz `af_heart`; las frases en estilo directo de `REP` con `am_michael` (otra persona hablando). Se instaló fuera del repo en `~/.local/share/b2reels-tts` (ver el docstring de `tools/tts.py`).
+- **Al agregar o cambiar expresiones hay que generar sus audios**: `~/.local/share/b2reels-tts/.venv/bin/python tools/tts.py` (solo crea los que faltan; `--prune` borra los que ya no se usan) y hacer commit de `au/`. Si falta un clip, la app usa la voz del navegador como respaldo (en Linux sin `speech-dispatcher` no hay voces: muestra "No voices installed on this device").
+- `play(parts, rate, done)` descarga los clips con `fetch` como blob (evita las peticiones Range de Safari, así el service worker puede guardarlos) y los reproduce en un solo `Audio` (`AU`), desbloqueado en el primer toque (`unlockV`, clip WAV silencioso). 0.7× = `playbackRate`. Karaoke: la palabra resaltada sale de `currentTime/duration` × largo del texto.
+- `sw.js`: `/au/*` es cache-first en la caché **`b2reels-au`**, que no se borra al subir la versión (los nombres son hashes, nunca cambian).
+
 ## Funcionalidades (pestañas de `nav`)
 
-- **Reels** (`#v-feed`): feed vertical con `scroll-snap`, chips de categoría (`CATS`: This week, B2 core, All, y una por tipo). `makeFeed()` carga en lotes de 12 con `IntersectionObserver`; cada **4 reels** inserta un **quick check** sobre esos 4 (`quiz(pool, recent)`), cada 13 una **mystery box** (10–50 XP). Botones: escuchar, escuchar a 0.7×, guardar (corazón), practicar con Claude. **Voz** con `speechSynthesis` (voz en-US) y **karaoke** (resalta palabra por palabra con `onboundary`, con fallback por temporizador). "Auto voice" lee cada reel al aparecer. Ver un reel da 2 XP. Teclado: ↑/↓ y espacio.
+- **Reels** (`#v-feed`): feed vertical con `scroll-snap`, chips de categoría (`CATS`: This week, B2 core, All, y una por tipo). `makeFeed()` carga en lotes de 12 con `IntersectionObserver`; cada **4 reels** inserta un **quick check** sobre esos 4 (`quiz(pool, recent)`), cada 13 una **mystery box** (10–50 XP). Botones: escuchar, escuchar a 0.7×, guardar (corazón), practicar con Claude. **Voz** con audios pregenerados (ver **Voz**) y **karaoke** (resalta palabra por palabra). "Auto voice" lee cada reel al aparecer. Ver un reel da 2 XP. Teclado: ↑/↓ y espacio.
 - **Week** (`#v-week`): cada **lunes** (`weekId()` = fecha del lunes) `ensureWeek()` elige **5 expresiones por tipo de `WT`** sin repetir (registro en `S.used`; cuando un tipo se agota, se reinicia ese tipo). Segmentos: My week (lista con check de "learned"), Reels, Practice (10 rondas) y **Sunday quiz**: se abre el **domingo** (o queda pendiente si no se hizo); una pregunta por expresión; lo fallado vuelve como **"Review"** la semana siguiente (`S.review` → `wk[id].rev`).
 - **Adjectives** y **Reporting** (`topic()`): cada una con segmentos **Reels**, juego (Upgrade Rush / Pattern Pro), **Match** y **List**.
 - **Games** (`GAMES`): Mixed Match, Particle Rush, Collocation Clash, Upgrade Rush, Pattern Pro, OSASCOMP, Word Pairs, Idiom Rush. Motor común `mc()` (por tiempo `secs` o por rondas `rounds`); Match y OSASCOMP tienen lógica propia. **Todos los juegos (también los de Adjectives y Reporting) preguntan solo expresiones de la semana actual (+ Review) y de todas las semanas anteriores**, para repasar: `wkT(...tipos)` las filtra, `deck()` alterna una de esta semana y una de las anteriores, sin repetir seguidas (`take()` saca n distintas), y `wrong()` arma las opciones incorrectas con esas mismas.
@@ -158,5 +166,6 @@ Plan acordado con Andrés (su profesor quiere usarla para enseñar):
 2. **Ilustraciones SVG propias para las 304 expresiones** (decisión de Andrés: SVG dibujados en código, estilo plano como el lobo, sin imágenes externas ni IA). Se hacen **por tandas, una categoría por commit**, y se muestran en el área `.st` del reel.
 
 Estado:
+- [x] 0. Voz pregenerada con Kokoro para no depender de las voces del sistema (en Linux sin speech-dispatcher no sonaba).
 - [x] 1. Responsive (media queries ≥768px y ≥1000px horizontal; botones prev/next `.fnav` solo con mouse). Verificado con capturas headless (Brave) en 1440×900, 1180×820, 820×1180 y 393×852.
 - [ ] 2. Ilustraciones: PV (40) · ADJ (50) · REP (78) · OS (16) · ID (32) · CO (24) · SL (14) · CMP (24) · BIN (26)
