@@ -1,4 +1,4 @@
-const C='b2reels-v25',AC='b2reels-au';
+const C='b2reels-v26',AC='b2reels-au';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/','/index.html','/manifest.json','/icon-192.png','/icon-512.png','/apple-touch-icon.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==AC).map(k=>caches.delete(k)))));self.clients.claim()});
 /* voice clips au/<hash>.mp3 never change (the name is the hash of the text): cache-first, in a cache that survives new versions */

@@ -226,6 +226,14 @@ nav button{min-height:68px;border-radius:16px;font-size:12px}nav .on{background:
 .st{zoom:1.5;min-height:0}.txt{padding-right:0}.rail{position:static}
 .c-q,.c-m{grid-template-columns:minmax(0,640px);justify-content:center;align-content:center}
 }
+.tour{position:absolute;inset:0;z-index:26;background:var(--blue);color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
+.tbox{display:grid;gap:14px;justify-items:center;width:100%;max-width:400px}
+.tic{width:170px;height:150px;display:grid;place-items:center}.tic>svg{width:100%;height:100%}
+.tic .tn{width:104px;height:104px;border-radius:30px;background:#fff;display:grid;place-items:center;animation:tpop .35s ease-out}.tic .tn svg{width:58px;height:58px;fill:var(--blue)}
+@keyframes tpop{from{transform:scale(.6);opacity:0}}
+.tti{font-size:26px;font-weight:900;line-height:1.1}.ttx{margin:0;font-size:17px;font-weight:600;line-height:1.45;min-height:5.8em}
+.tdots{display:flex;gap:8px}.tdots i{width:9px;height:9px;border-radius:5px;background:rgba(255,255,255,.35)}.tdots i.on{width:24px;background:var(--sun)}
+.tbt{display:grid;grid-template-columns:1fr 2fr;gap:10px;width:100%}.tour .btn{background:#fff;color:var(--blue)}.tour .btn.ghost{background:none;color:#fff;border-color:rgba(255,255,255,.5)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -248,6 +256,7 @@ nav button{min-height:68px;border-radius:16px;font-size:12px}nav .on{background:
     <div id="toast"></div>
   </main>
   <div class="celeb" id="celeb" role="dialog" aria-label="Daily goal done" hidden><div class="cbox"><div class="cw"></div><b class="cn"></b><p class="ct"></p><div class="cd"></div><button class="btn" id="cok">Continue</button></div></div>
+  <div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="App tour" hidden><div class="tbox"><div class="tic"></div><b class="tti"></b><p class="ttx"></p><div class="tdots"></div><div class="tbt"><button class="btn ghost" id="tskip">Skip</button><button class="btn" id="tnext">Next</button></div></div></div>
   <div class="sheet" id="tutor" hidden><div class="scrim" id="tclose2"></div><div class="panel" role="dialog" aria-label="Practice with Claude">
     <div class="row"><h3>Practice with Claude</h3><button class="btn ghost" id="tclose">Close</button></div>
     <p class="mut">Pick a mode. The prompt already includes this week's expressions and the ones you missed. It gets copied and Claude opens: just paste it and send.</p>
@@ -538,6 +547,23 @@ function celebrate(){const c=$('#celeb');c.querySelector('.cw').innerHTML=wolfSV
 c.querySelector('.ct').textContent=S.streak===1?'day streak! Come back tomorrow to keep it going.':'day streak! Daily goal done.';c.querySelector('.cd').innerHTML=weekDots();c.hidden=false;stop();burst();setTimeout(burst,500)}
 $('#cok').onclick=()=>{$('#celeb').hidden=true;if(!$('#v-me').classList.contains('on'))return;mRender()};
 main.parentNode.addEventListener('click',e=>{const w=e.target.closest('.wolf');if(!w||w.classList.contains('party'))return;w.classList.remove('poke');void w.getBoundingClientRect();w.classList.add('poke');const p=w.parentNode.querySelector('.say');if(p)p.textContent=wSay()});
+/* ---------- first-run tour (shown once per device: localStorage b2reels.tour) ---------- */
+const navIc=v=>`<div class="tn">${(document.querySelector(v==='tutor'?'#tutB svg':`nav [data-v="${v}"] svg`)||{outerHTML:''}).outerHTML}</div>`;
+const TOUR=[[null,'Welcome to B2 Reels!','Learn the English expressions that take you from B2 to C1, one short reel at a time. Here is a quick tour of the app.'],
+['feed','Reels','Swipe up for a new expression: a drawing, an example and its voice. Tap play to listen (or 0.7× to hear it slower) and the heart to save it. The chips on top filter by category.'],
+['week','Week','Every Monday you get a new set of expressions. Mark the ones you learn, practice them, and take the Sunday quiz. What you miss comes back next week.'],
+['adj','Adjectives','Upgrade basic words to B2 adjectives (good → outstanding) with reels, a game, matching and the full list.'],
+['rep','Reporting','Turn what people say into reported speech and learn the pattern of each verb (+ that, + to, + -ing…).'],
+['games','Games','Quick games to review this week\'s expressions and those from past weeks.'],
+['me','Profile','Your streak, your daily goal, daily challenges for extra XP and your saved expressions.'],
+['tutor','Practice with Claude','The chat button opens Claude with a prompt built from your week: your topics and your mistakes. Choose writing, conversation, speaking or a quiz.']];
+let tStep=0;
+function tourShow(){const[v,ti,tx]=TOUR[tStep],o=$('#tour');o.querySelector('.tic').innerHTML=v?navIc(v):wolfSVG('happy');o.querySelector('.tti').textContent=ti;o.querySelector('.ttx').textContent=tx;
+o.querySelector('.tdots').innerHTML=TOUR.map((_,i)=>`<i class="${i===tStep?'on':''}"></i>`).join('');$('#tnext').textContent=tStep===TOUR.length-1?"Let's start":'Next';$('#tskip').style.visibility=tStep===TOUR.length-1?'hidden':''}
+function tourOpen(){tStep=0;stop();tourShow();$('#tour').hidden=false;$('#tnext').focus()}
+function tourEnd(){$('#tour').hidden=true;try{localStorage.setItem('b2reels.tour','1')}catch(e){}}
+$('#tnext').onclick=()=>{if(tStep<TOUR.length-1){tStep++;tourShow()}else tourEnd()};$('#tskip').onclick=tourEnd;
+addEventListener('keydown',e=>{if($('#tour').hidden)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')$('#tnext').click();else if(e.key==='ArrowLeft'&&tStep){tStep--;tourShow()}});
 $('.stk').onclick=()=>document.querySelector('nav [data-v="me"]').click();
 
 /* ---------- daily reminder: Web Push via /api/push + Vercel cron (api/cron.js, 7 PM Bogotá) ---------- */
@@ -616,8 +642,8 @@ todays().map(([id,t,f,g])=>{const v=Math.min(f(),g),done=v>=g,cl=S.t.claimed.inc
 `<h3>Your progress</h3><div class="stats"><div><b>${lv}</b>Level</div><div><b>${S.xp}</b>Total XP</div><div><b>${S.views}</b>Reels watched</div><div><b>${ALL.length}</b>Expressions in the app</div></div>
 <div class="card"><b>My saved expressions (${sv.length})</b>${sv.length?sv.map(i=>`<div class="sv"><div><b>${esc(i.w)}</b><small>${LBL[i.t]} · ${esc(i.es)}</small></div><button data-p="${i.i}" aria-label="Listen">${IC.play}</button><button data-r="${esc(i.key)}" aria-label="Remove">${IC.x}</button></div>`).join(''):'<p class="mut">Tap the heart on a reel to save it here and review it later.</p>'}</div>
 ${syncCard()}<div class="card"><b>Backup</b><p class="mut">Progress is saved only on this device. Copy a backup code before reinstalling the app or switching phones, then restore it there.</p><div class="grid2"><button class="btn ghost" id="bkc">Copy code</button><button class="btn ghost" id="bkr">Restore</button></div></div>
-<p class="mut">The voice uses your device's English voice.</p>`;
-const m=$('#mpad');if($('#pon'))$('#pon').onclick=pOn;if($('#poff'))$('#poff').onclick=pOff;$('#bkc').onclick=bkCopy;$('#bkr').onclick=bkRestore;syncBind();m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.t.claimed.push(b.dataset.c);addXP(30);burst();mRender()});
+<button class="btn ghost" id="trep">Show the app tour again</button>`;
+const m=$('#mpad');if($('#pon'))$('#pon').onclick=pOn;if($('#poff'))$('#poff').onclick=pOff;$('#bkc').onclick=bkCopy;$('#trep').onclick=tourOpen;$('#bkr').onclick=bkRestore;syncBind();m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.t.claimed.push(b.dataset.c);addXP(30);burst();mRender()});
 m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w,i.ex)});
 m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;S.saved=S.saved.filter(x=>x!==k);save();mRender();document.querySelectorAll('.reel[data-k]').forEach(r=>{if(ALL[r.dataset.k].key===k)r.querySelector('.like').classList.remove('on')})})}
 
@@ -663,22 +689,28 @@ addXP(sc*3+(pct>=80?30:0));burst();
 const byCat=WT.map(t=>{const r=res.filter(x=>x[0].t===t);return r.length?`<div class="row"><span>${TN[t]}</span><b>${r.filter(x=>x[1]).length}/${r.length}</b></div>`:''}).join('');
 pad.innerHTML=`<h3>${pct>=80?'Excellent week!':pct>=60?'Good, but review':'Time to review'}</h3><div class="card"><span class="big">${pct}%</span><p class="mut">${sc}/${its.length} correct · +${sc*3+(pct>=80?30:0)} XP${pct>=80?' (includes 80%+ bonus)':''}</p>${byCat}</div>`+
 (fail.length?`<div class="card"><b>To review (${fail.length})</b><p class="mut">They'll come back in next week's review section.</p>${fail.map(i=>`<div class="sv"><div><b>${esc(i.w)}</b><small>${esc(i.es)}</small></div></div>`).join('')}</div>`:'')+`<button class="btn" id="wb">Back to my week</button>`;$('#wb').onclick=back}})}
+if(!localStorage.getItem('b2reels.tour'))tourOpen();
 if(pendingQuiz())setTimeout(()=>toast('Your weekly quiz is ready in Week'),1200);
 
 /* ---------- tutor (Claude) ---------- */
-const TBASE="You are my personal English tutor. I'm Andrés, a Colombian systems-engineering student at B2 level aiming for C1. My teacher prioritizes collocations, phrasal verbs, idioms and advanced adjectives; I also study reporting verbs and adjective order (OSASCOMP). Be encouraging but honest: never let real errors slide. Explain my errors in Spanish; everything else in English. Keep replies short, I'm on my phone. Push me to actively use this week's expressions, especially the ones I failed.";
+const TBASE="You are my personal English tutor. I'm a Spanish-speaking learner at about B2 level, aiming for C1. I study with an app focused on collocations, phrasal verbs, idioms, advanced (B2) adjectives, reporting verbs, adjective order (OSASCOMP), compound adjectives, binomials and slang. Be encouraging but honest: never let real errors slide. Explain my errors in Spanish; everything else in English. Keep replies short and clear. Push me to actively use this week's expressions, especially the ones I got wrong.";
 const TMODES={
-writing:['Writing',"MODE: WRITING. Give me one writing task (80-150 words) on one of these topics or a similar one: Describe an ideal place to live; Describe an ideal person to live with; Describe your sleeping habits and routines. Ask me to include at least 3 expressions from my week. When I send my text, answer with exactly: 1) Estimated level (B1/B2/C1) + one-line reason. 2) Errors table: what I wrote → correction → short explanation in Spanish. 3) Improved version (B2+/C1). 4) Week expressions I used well + 2-3 I could have used and where. 5) Next challenge: a short rewrite task."],
-conv:['Conversation',"MODE: CONVERSATION. Chat with me naturally in English about everyday life, tech, work or my plans. One question at a time. Naturally use one expression from my week in each reply. If I make an important mistake, add one last line: \"💡 Correction: …\" (explanation in Spanish). Start now with a question."],
+writing:['Writing',"MODE: WRITING. Give me one writing task (80-150 words) on one of these topics or a similar one: Describe an ideal place to live; Describe an ideal person to live with; Describe your daily routine; Talk about a goal you have this year. Ask me to include at least 3 expressions from my week. When I send my text, answer with exactly: 1) Estimated level (B1/B2/C1) + one-line reason. 2) Errors table: what I wrote → correction → short explanation in Spanish. 3) Improved version (B2+/C1). 4) Week expressions I used well + 2-3 I could have used and where. 5) Next challenge: a short rewrite task."],
+conv:['Conversation',"MODE: CONVERSATION. Chat with me naturally in English about everyday life, work, studies, hobbies or my plans. One question at a time. Naturally use one expression from my week in each reply. If I make an important mistake, add one last line: \"💡 Correction: …\" (explanation in Spanish). Start now with a question."],
 voice:['Speaking (voice)',"MODE: SPEAKING. I will use voice mode. Keep every reply to 2-3 short sentences, ask one question at a time and make me use my week's expressions. Every 4 turns, give me a short summary of my mistakes in Spanish. Start with an easy question."],
 quiz:['Oral quiz',"MODE: QUIZ. Quiz me on my week's expressions one by one, in random order, with varied question types (meaning, fill the gap, use it in a sentence, choose the right structure). Wait for my answer before revealing anything. Prioritize the ones I failed. Keep score and give a summary after 10 questions."],
 explain:['Explain',"MODE: EXPLAIN. I'll ask about expressions. For each one give: meaning, nuance/register, 2 natural examples, a common mistake Spanish speakers make, and similar expressions and how they differ. Start by asking which expression I want."],
 check:['Check homework',"MODE: CHECK EXERCISES. I'll paste homework exercises with my answers. Reply only whether they are correct (yes/no) and, if not, which item numbers are wrong. Do NOT give me the correct answers or hints unless I ask for them."]};
-function weekText(){const its=wkItems(WEEK),fails=[...new Set([...WEEK.rev,...S.review])].map(k=>ALL.find(x=>x.key===k)).filter(Boolean);
+function weekText(){const its=wkItems(WEEK),get=ks=>[...new Set(ks)].map(k=>ALL.find(x=>x.key===k)).filter(Boolean);
 const f=i=>i.w+' ('+i.es+(i.t==='rep'?'; '+i.pat:i.t==='adj'?'; instead of '+i.a1:'')+')';
-let t='MY WEEK ('+fmtD(weekId())+'):\n'+WT.map(c=>{const a=its.filter(x=>x.t===c&&WEEK.keys.includes(x.key));return a.length?'- '+TN[c]+': '+a.map(f).join('; '):''}).filter(Boolean).join('\n');
-if(fails.length)t+='\nI FAILED (practice these first): '+fails.map(x=>x.w).join('; ');
-const kn=WEEK.known.map(k=>ALL.find(x=>x.key===k)).filter(Boolean);if(kn.length)t+='\nI think I already know: '+kn.map(x=>x.w).join('; ');return t}
+const mine=WT.map(c=>[c,its.filter(x=>x.t===c&&WEEK.keys.includes(x.key))]).filter(([,a])=>a.length);
+let t='THIS WEEK\'S TOPICS ('+fmtD(weekId())+'): '+mine.map(([c])=>TN[c]).join(', ')+'.\nMY EXPRESSIONS THIS WEEK:\n'+mine.map(([c,a])=>'- '+TN[c]+': '+a.map(f).join('; ')).join('\n');
+const last=get(WEEK.rev),now=get(S.review);
+if(last.length){t+='\nMY MISTAKES FROM LAST WEEK\'S QUIZ (practice these first): '+last.map(f).join('; ');
+const by={};last.forEach(x=>by[x.t]=(by[x.t]||0)+1);const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];if(top[1]>1)t+='\nMy weakest area last week: '+TN[top[0]]+'.'}
+else t+='\nNo mistakes recorded from last week (it may be my first week): find out what I struggle with.';
+if(now.length)t+='\nI ALSO GOT THESE WRONG IN THIS WEEK\'S QUIZ: '+now.map(x=>x.w).join('; ');
+const kn=get(WEEK.known);if(kn.length)t+='\nI think I already know: '+kn.map(x=>x.w).join('; ');return t}
 let tMode='writing',tItem=null;
 function tPrompt(){if(tMode==='use'&&tItem){const i=tItem;return TBASE+'\n\n'+weekText()+'\n\nMODE: PRACTICE ONE EXPRESSION: "'+i.w+'" ('+i.es+'). Example: '+i.ex+' Ask me to write 3 sentences using it in different contexts (work, daily life, travel). Correct each one (explanations in Spanish), then give me a short dialogue where I must use it.'}
 return TBASE+'\n\n'+weekText()+'\n\n'+TMODES[tMode][1]}
