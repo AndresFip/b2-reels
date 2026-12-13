@@ -194,6 +194,35 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 .inp{width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
 .inp:focus{outline:3px solid var(--blue);outline-offset:1px}.inp.code{font-size:24px;font-weight:900;letter-spacing:6px;text-align:center}
 .lnk{font-weight:800;color:var(--blue);min-height:44px;text-align:left}
+/* tablet + desktop: side nav rail, centred content, wider reels */
+@media (hover:hover){.gcard,.btn,.opt,.mt,.chips button,.rb,nav button{transition:filter .15s,transform .15s}.gcard:hover,.btn:hover,.rb:hover{filter:brightness(1.08)}.opt:hover,.mt:hover{border-color:var(--mut)}nav button:hover{color:var(--ink)}.gcard:hover{transform:translateY(-2px)}}
+@media (min-width:768px){
+.app{max-width:none;grid-template:"nav top" auto "nav main" minmax(0,1fr)/96px minmax(0,1fr)}
+nav{grid-area:nav;grid-template-columns:none;grid-auto-rows:min-content;align-content:center;gap:6px;border-top:0;border-right:1px solid var(--line);padding:12px 8px}
+nav button{min-height:68px;border-radius:16px;font-size:12px}nav .on{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.top{grid-area:top;padding:12px max(24px,calc((100% - 1100px)/2))}main{grid-area:main}
+.top .lv{max-width:420px;margin-right:auto}
+.chips{padding:8px max(24px,calc((100% - 1100px)/2)) 12px}
+.pad{width:100%;max-width:820px;margin:0 auto;padding:28px 32px 48px}.body>.pad{left:0;right:0}
+#gpad:has(>.gcard){max-width:1000px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}#gpad:has(>.gcard)>:not(.gcard){grid-column:1/-1}
+.gcard{padding:24px;min-height:120px;align-content:start}
+.reel{padding:28px max(40px,calc((100% - 860px)/2)) 32px}
+.reel h2{font-size:clamp(44px,6vw,64px)}.reel h2.long{font-size:clamp(30px,4vw,42px)}
+.es{font-size:21px}.ex{font-size:19px}.hint{font-size:16px}
+.st{zoom:1.35}
+.c-q .txt,.c-m .txt{width:100%;max-width:640px;margin:0 auto}
+.sheet{align-items:center;justify-items:center;padding:24px}.panel{width:min(640px,100%);border-radius:24px}
+.celeb .cbox{max-width:400px}
+}
+.fnav{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:768px){.fnav{display:grid;gap:10px;position:absolute;right:20px;top:50%;transform:translateY(-50%);z-index:5}.feed[hidden]+.fnav{display:none}
+.fnav button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.15)}.fnav button:first-child svg{transform:rotate(180deg)}.fnav svg{width:22px;height:22px;fill:currentColor}
+.reel{padding-right:max(96px,calc((100% - 860px)/2))}}
+@media (min-width:1000px) and (orientation:landscape){
+.reel{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) 52px;align-items:center;gap:48px;padding:32px max(100px,calc((100% - 1240px)/2)) 32px max(48px,calc((100% - 1240px)/2))}
+.st{zoom:1.5;min-height:0}.txt{padding-right:0}.rail{position:static}
+.c-q,.c-m{grid-template-columns:minmax(0,640px);justify-content:center;align-content:center}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -365,6 +394,8 @@ if(b.dataset.ok==='1'){combo++;S.t.quiz++;S.t.combo=Math.max(S.t.combo,combo);b.
 else{combo=0;b.classList.add('wrong');r.querySelector('[data-ok="1"]').classList.add('right');save();toast('Combo lost')}
 document.querySelectorAll('.cb').forEach(c=>c.textContent=combo)}
 else if(b.classList.contains('gift')){if(b.classList.contains('open'))return;b.classList.add('open');const n=10+(Math.random()*41|0);r.querySelector('h2').textContent='+'+n+' XP';addXP(n);burst()}}
+/* mouse users: previous / next buttons beside the feed (CSS shows them only on hover devices with a wide screen) */
+document.querySelectorAll('.feed').forEach(fe=>{const n=document.createElement('div');n.className='fnav';n.innerHTML=`<button aria-label="Previous reel" data-d="-1">${IC.arrow}</button><button aria-label="Next reel" data-d="1">${IC.arrow}</button>`;n.onclick=e=>{const b=e.target.closest('button');if(b)fe.scrollBy({top:b.dataset.d*fe.clientHeight,behavior:'smooth'})};fe.after(n)});
 addEventListener('keydown',e=>{const f=activeFeed;if(!f||!f.el.offsetParent)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();f.el.scrollBy({top:(e.key==='ArrowDown'?1:-1)*f.el.clientHeight,behavior:'smooth'})}else if(e.key===' '&&f.cur&&f.cur.dataset.k){e.preventDefault();speakItem(f.cur,1)}});
 $('#auto').onclick=()=>{S.auto=!S.auto;save();hud();const f=activeFeed;if(S.auto&&f&&f.cur&&f.cur.dataset.k)speakItem(f.cur,1);else stop();toast(S.auto?'Auto voice on':'Auto voice off')};
 

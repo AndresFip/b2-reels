@@ -149,3 +149,14 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
    - b) Usar el link: la app lee `#access_token` en Safari y muestra un código para pegar en la PWA.
    - c) Cambiar a una "clave de sincronización" sin email.
 2. **Más contenido B2 y C1** en todas las categorías.
+
+## Trabajo en curso (2026-12-13) — preparar la app para mostrarla a la academia
+
+Plan acordado con Andrés (su profesor quiere usarla para enseñar):
+
+1. **Responsive PC + tablet** (primero). Hoy `.app` está fijo a `max-width:480px`. Objetivo: en tablet/PC usar el espacio (nav lateral, reels más anchos con el dibujo al lado del texto, paneles en varias columnas, el sheet del tutor como modal centrado). En celular no cambia nada.
+2. **Ilustraciones SVG propias para las 304 expresiones** (decisión de Andrés: SVG dibujados en código, estilo plano como el lobo, sin imágenes externas ni IA). Se hacen **por tandas, una categoría por commit**, y se muestran en el área `.st` del reel.
+
+Estado:
+- [~] 1. Responsive: CSS hecho (media queries ≥768px y ≥1000px horizontal, botones prev/next `.fnav` con mouse). Falta verlo en navegador antes de push.
+- [ ] 2. Ilustraciones: PV (40) · ADJ (50) · REP (78) · OS (16) · ID (32) · CO (24) · SL (14) · CMP (24) · BIN (26)
