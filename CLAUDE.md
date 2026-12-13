@@ -136,10 +136,11 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 | `review` | `key` falladas en el quiz de esta semana → pasan a `rev` de la próxima |
 | `auto` | Auto voice activado |
 
-- **Sincronización en la nube (opcional, con login):** sección `cloud sync` de `index.html`.
-  - Login con **código por email** (Supabase Auth OTP, 8 dígitos en este proyecto). No se usa magic link porque en iOS abre Safari y no la PWA. Las plantillas "Magic Link" y "Confirm signup" de Supabase deben mostrar `{{ .Token }}` (ver `sql/email-code-template.html`).
+- **Sincronización entre dispositivos (opcional, con código):** sección `cloud sync` de `index.html` y `api/sync.js`. Tarjeta "Sync between devices" en Profile.
+  - Sin email (en el plan gratis Supabase no deja cambiar las plantillas de correo, así que el login por código de email nunca funcionó). "Create a sync code" llama `POST /api/sync`, que crea con la llave secreta un usuario de Supabase Auth **ya confirmado** (no se manda ningún correo): contraseña = el código (12 caracteres de `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 60 bits), email = `sync-<sha256(código)[0:32]>@b2-reels.vercel.app` (`syncEmail` igual en `api/sync.js` y en `index.html`).
+  - En otro dispositivo se escribe el código ("Link this device") y entra con `grant_type=password`. Se muestra como `XXXX-XXXX-XXXX` (`fmtCode`/`normCode`). Quien tenga el código ve el progreso: hay que mantenerlo privado.
   - Se usa `fetch` directo a `/auth/v1/*` y `/rest/v1/progress`, **sin supabase-js**. La URL y la **publishable key** (pública) están en `SB`/`SBK`.
-  - Sesión en `localStorage` **`b2reels.auth`** = `{at, rt, exp, email, uid, last}`. `token()` refresca el access token.
+  - Sesión en `localStorage` **`b2reels.auth`** = `{code, at, rt, exp, email, uid, last}`. `token()` refresca el access token.
   - Tabla `public.progress(user_id pk = auth.uid(), data jsonb = S, updated_at)`, con RLS: cada usuario solo lee, inserta o actualiza su propia fila. El SQL está en `sql/progress.sql`.
   - `cloudSync()`: pull → `mergeS(local, nube)` → aplica en el mismo objeto (mantiene la identidad de `WEEK`) → push. Se dispara 4 s después de cada `save()`, al abrir la app y al entrar o salir de ella.
   - `mergeS` no pierde progreso: máximo en XP y vistas, racha según la meta más reciente, unión de `saved`, `used`, `review` y retos; contadores del mismo día por máximo; si una semana está en los dos lados, gana la lista de la nube, `known` se une y `score` toma el máximo. **Si agregas campos a `S`, decide cómo se combinan en `mergeS`.**
@@ -161,10 +162,7 @@ Objeto global `S`, guardado con `save()` en la clave **`b2reels.v2`** (migra des
 
 ## Ideas pendientes (no hacer sin que lo pida)
 
-1. **Terminar el login de Cloud sync (bloqueado).** El código ya está publicado, pero en el plan gratis Supabase **no deja editar las plantillas de email con su correo por defecto**, así que el email trae un link (que apunta a `site_url = http://localhost:3000`) y no el código que espera la app. Opciones que se le dieron a Andrés (eligió dejarlo así por ahora, 2026-12-02):
-   - a) **SMTP de Gmail** con contraseña de aplicación (recomendada). Luego aplicar `sql/email-code-template.html` a las plantillas "Magic Link" y "Confirm signup" y poner `site_url = https://b2-reels.vercel.app`.
-   - b) Usar el link: la app lee `#access_token` en Safari y muestra un código para pegar en la PWA.
-   - c) Cambiar a una "clave de sincronización" sin email.
+1. **Cuentas con email** (para la academia): si hacen falta, configurar SMTP propio en Supabase (p. ej. Gmail con contraseña de aplicación) y aplicar `sql/email-code-template.html`. Hoy la sincronización usa códigos (ver arriba).
 2. **Más contenido B2 y C1** en todas las categorías.
 
 ## Trabajo en curso (2026-12-13) — preparar la app para mostrarla a la academia
@@ -177,4 +175,5 @@ Plan acordado con Andrés (su profesor quiere usarla para enseñar):
 Estado:
 - [x] 0. Voz pregenerada con Kokoro para no depender de las voces del sistema (en Linux sin speech-dispatcher no sonaba).
 - [x] 1. Responsive (media queries ≥768px y ≥1000px horizontal; botones prev/next `.fnav` solo con mouse). Verificado con capturas headless (Brave) en 1440×900, 1180×820, 820×1180 y 393×852.
+- [x] 3. Prompt de Claude genérico (sin datos de Andrés), tutorial de primera vez y sincronización con código entre dispositivos (probada en producción con dos navegadores).
 - [x] 2. Ilustraciones (304/304): ✅ PV (40) · ✅ ADJ (50, con etiqueta A1 → B2 `upTag`) · ✅ REP (78, la burbuja muestra `it.dir`: `ILL[key](it)`) · ✅ OS (16, con chips de orden `osTag`) · ✅ ID (32) · ✅ CO (24) · ✅ SL (14) · ✅ CMP (24, con etiqueta `hyTag` vía `cardTop`) · ✅ BIN (26)
