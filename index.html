@@ -348,7 +348,9 @@ function voice(){const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]US/
 function say(text,rate,onWord,onEnd){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;const v=voice();if(v)u.voice=v;
 if(onWord){u.onboundary=e=>{if(e.name==='word'||e.name===undefined){u._b=1;onWord(e.charIndex)}};u.onstart=()=>{let c=0,ws=text.split(' '),k=0;clearInterval(vt);vt=setInterval(()=>{if(u._b||k>=ws.length){clearInterval(vt);return}onWord(c);c+=ws[k++].length+1},330/rate)}}
 u.onend=()=>{clearInterval(vt);onEnd&&onEnd()};speechSynthesis.speak(u)}
-function speakItem(el,rate){if(!hasV()){toast('Your browser has no voice support');return}const it=ALL[el.dataset.k];
+/* Linux Chrome/Brave without speech-dispatcher has the API but no voices: say so instead of staying silent (voices load async, so recheck once) */
+let noVT=0;function noVoice(){if(speechSynthesis.getVoices().length||noVT)return;noVT=setTimeout(()=>{noVT=0;if(!speechSynthesis.getVoices().length)toast('No voices installed on this device')},900)}
+function speakItem(el,rate){if(!hasV()){toast('Your browser has no voice support');return}noVoice();const it=ALL[el.dataset.k];
 const sp=[...el.querySelectorAll('.ex span')];let c=0;const st=it.ex.split(' ').map(w=>{const s=c;c+=w.length+1;return s});const clr=()=>sp.forEach(s=>s.classList.remove('hl'));
 clr();fresh(()=>{(it.say||[it.w]).forEach(t=>say(t,rate*.92));say(it.ex,rate,ci=>{let i=0;while(i+1<st.length&&st[i+1]<=ci)i++;clr();sp[i]&&sp[i].classList.add('hl')},clr)})}
 function speakText(t){if(!hasV())return;fresh(()=>say(t,.95))}
