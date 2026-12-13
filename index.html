@@ -378,7 +378,7 @@ const stop=()=>{pSeq++;cancelAnimationFrame(kR);AU.onended=null;AU.pause();clear
 const norm=w=>w.toLowerCase().replace(/[^a-z'-]/g,'');
 function exHTML(it){const k=(it.k||[]).map(x=>x.toLowerCase());return it.ex.split(' ').map(w=>`<span${k.includes(norm(w))?' class="k"':''}>${esc(w)}</span>`).join(' ')}
 function stage(it){
-if(window.ILL&&ILL[it.key])return`<div class="ill">${ILL[it.key]()}</div>`; /* illustration (ill.js) when there is one */
+if(window.ILL&&ILL[it.key])return`<div class="ill">${ILL[it.key](it)}</div>`; /* illustration (ill.js) when there is one */
 if(it.t==='pv')return`<div class="pst p-${it.a}"><i class="box"></i><b class="dot"></b><span class="pl">${it.p}</span></div>`;
 if(it.t==='adj')return`<div class="upg"><span class="o">${esc(it.a1)}</span>${IC.arrow}<span class="n">${esc(it.w)}</span></div>`;
 if(it.t==='rep')return`<div class="chat"><span class="bub a">“${esc(it.dir)}”</span><span class="bub b">${esc(it.w)} ${esc(it.pat)}</span></div>`;

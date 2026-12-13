@@ -176,4 +176,4 @@ Plan acordado con Andrés (su profesor quiere usarla para enseñar):
 Estado:
 - [x] 0. Voz pregenerada con Kokoro para no depender de las voces del sistema (en Linux sin speech-dispatcher no sonaba).
 - [x] 1. Responsive (media queries ≥768px y ≥1000px horizontal; botones prev/next `.fnav` solo con mouse). Verificado con capturas headless (Brave) en 1440×900, 1180×820, 820×1180 y 393×852.
-- [ ] 2. Ilustraciones: ✅ PV (40) · ✅ ADJ (50, con etiqueta A1 → B2 `upTag`) · REP (78) · ✅ OS (16, con chips de orden `osTag`) · ✅ ID (32) · ✅ CO (24) · ✅ SL (14) · ✅ CMP (24, con etiqueta `hyTag` vía `cardTop`) · ✅ BIN (26)
+- [x] 2. Ilustraciones (304/304): ✅ PV (40) · ✅ ADJ (50, con etiqueta A1 → B2 `upTag`) · ✅ REP (78, la burbuja muestra `it.dir`: `ILL[key](it)`) · ✅ OS (16, con chips de orden `osTag`) · ✅ ID (32) · ✅ CO (24) · ✅ SL (14) · ✅ CMP (24, con etiqueta `hyTag` vía `cardTop`) · ✅ BIN (26)
