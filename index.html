@@ -226,6 +226,7 @@ nav button{min-height:68px;border-radius:16px;font-size:12px}nav .on{background:
 .st{zoom:1.5;min-height:0}.txt{padding-right:0}.rail{position:static}
 .c-q,.c-m{grid-template-columns:minmax(0,640px);justify-content:center;align-content:center}
 }
+.code-big{width:100%;min-height:56px;border-radius:14px;border:2px dashed var(--line);background:none;color:var(--ink);font:900 24px/1 Archivo,sans-serif;letter-spacing:.08em;margin:8px 0}
 .tour{position:absolute;inset:0;z-index:26;background:var(--blue);color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
 .tbox{display:grid;gap:14px;justify-items:center;width:100%;max-width:400px}
 .tic{width:170px;height:150px;display:grid;place-items:center}.tic>svg{width:100%;height:100%}
@@ -595,12 +596,12 @@ try{if(!t.startsWith('B2R1:'))throw 0;o=JSON.parse(decodeURIComponent(escape(ato
 if(!confirm(`Restore ${o.xp} XP and a ${o.streak||0}-day streak? This replaces the progress on this device.`))return;
 try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){toast('Could not save');return}location.reload()}
 
-/* ---------- cloud sync: Supabase Auth (email code) + table progress(user_id, data=S) with RLS; plain fetch, no SDK ---------- */
+/* ---------- cloud sync: Supabase Auth (sync code, see api/sync.js) + table progress(user_id, data=S) with RLS; plain fetch, no SDK ---------- */
 const SB='https://pcutvqhlvtjzrravujak.supabase.co',SBK='sb_publishable_3IziCBfeMEnZ7am09fDmjQ_C3DhCRBS';
-let cStep='',cEmail='',cBusy=false,cAgain=false;
+let cBusy=false,cAgain=false;
 const aSave=()=>{try{A?localStorage.setItem(LSA,JSON.stringify(A)):localStorage.removeItem(LSA)}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.msg||j.error_description||j.message||r.status);e.status=r.status;throw e}return j}
-const setSession=j=>{A={at:j.access_token,rt:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:j.user&&j.user.email||A&&A.email,uid:j.user&&j.user.id||A&&A.uid,last:A&&A.last||0};aSave()};
+const setSession=j=>{A={code:A&&A.code,at:j.access_token,rt:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:j.user&&j.user.email||A&&A.email,uid:j.user&&j.user.id||A&&A.uid,last:A&&A.last||0};aSave()};
 async function token(){if(!A)return null;if(A.exp*1000-60000>Date.now())return A.at;
 try{setSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:A.rt}));return A.at}catch(e){if(e.status>=400&&e.status<500){A=null;aSave();toast('Signed out. Sign in again to sync')}return null}}
 /* merge two copies of S (local a, cloud b) without losing progress */
@@ -618,18 +619,24 @@ let r=await fetch(SB+'/rest/v1/progress?select=data',{headers:h});if(!r.ok)throw
 const m=mergeS(S,remote);if(JSON.stringify(m)!==JSON.stringify(S)){const id=weekId(),cur=m.wk&&m.wk[id];if(cur){Object.assign(WEEK,cur);m.wk[id]=WEEK}Object.assign(S,m);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}hud();if($('#v-me').classList.contains('on'))mRender()}
 if(!remote||JSON.stringify(remote)!==JSON.stringify(S)){r=await fetch(SB+'/rest/v1/progress?on_conflict=user_id',{method:'POST',keepalive:!manual,headers:Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},h),body:JSON.stringify({user_id:A.uid,data:S,updated_at:new Date().toISOString()})});if(!r.ok)throw new Error('push '+r.status)}
 A.last=Date.now();aSave();if(manual)toast('Synced')}catch(e){if(manual)toast('Sync failed. Check your connection')}finally{cBusy=false;if(cAgain)setTimeout(()=>cloudSync(),500)}}
-async function cSend(){const em=($('#cem').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Type a valid email');return}
-try{await sbAuth('otp',{email:em,create_user:true});cEmail=em;cStep='code';toast('Code sent. Check your email')}catch(e){toast(e.status===429?'Too many tries. Wait a minute':'Could not send the code')}mRender();const c=$('#ccode');c&&c.focus()}
-async function cVerify(){const code=($('#ccode').value||'').replace(/\D/g,'');if(code.length<6){toast('Type the code from the email');return}
-try{setSession(await sbAuth('verify',{type:'email',email:cEmail,token:code}));cStep='';await cloudSync(true);burst()}catch(e){toast('Wrong or expired code')}mRender()}
-async function cOut(){if(!confirm('Sign out? Your progress stays on this device.'))return;const at=A&&A.at;A=null;aSave();try{at&&await fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+at}})}catch(e){}toast('Signed out');mRender()}
+/* sync code: /api/sync creates a confirmed Auth user (email derived from the code, password = code); any device signs in with it */
+const fmtCode=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+const normCode=v=>(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function syncEmail(code){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)))].map(b=>b.toString(16).padStart(2,'0')).join('');return'sync-'+h.slice(0,32)+'@b2-reels.vercel.app'}
+async function cLink(code,isNew){setSession(await sbAuth('token?grant_type=password',{email:await syncEmail(code),password:code}));A.code=code;aSave();await cloudSync(true);burst();
+toast(isNew?'Code created. Type it on your other device':'Device linked. Your progress is merged')}
+async function cNew(){const b=$('#cnew');if(b)b.disabled=true;try{const r=await fetch('/api/sync',{method:'POST'}),j=await r.json().catch(()=>({}));if(!r.ok||!j.code)throw 0;await cLink(j.code,true)}catch(e){toast('Could not create the code. Check your connection')}mRender()}
+async function cJoin(){const code=normCode($('#ccode').value);if(code.length!==12){toast('The code has 12 letters and numbers');return}
+const b=$('#cjoin');if(b)b.disabled=true;try{await cLink(code,false)}catch(e){toast(e.status===400?'That code doesn\'t exist. Check it':'Could not link. Check your connection')}mRender()}
+async function cCopy(){const c=fmtCode(A.code||'');try{await navigator.clipboard.writeText(c);toast('Code copied')}catch(e){prompt('Your sync code:',c)}}
+async function cOut(){if(!confirm('Unlink this device? Your progress stays here, but it stops syncing.'))return;const at=A&&A.at;A=null;aSave();try{at&&await fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+at}})}catch(e){}toast('Device unlinked');mRender()}
 function syncCard(){let h;
-if(A)h=`<p class="mut">Signed in as <b>${esc(A.email||'')}</b>. Your progress syncs automatically${A.last?' · last sync '+new Date(A.last).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''}.</p><div class="grid2"><button class="btn ghost" id="csync">Sync now</button><button class="btn ghost" id="cout">Sign out</button></div>`;
-else if(cStep==='code')h=`<p class="mut">We sent a code to <b>${esc(cEmail)}</b>.</p><input class="inp code" id="ccode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••••" aria-label="Code"><button class="btn" id="cver">Verify</button><button class="lnk" id="cback">Use a different email</button>`;
-else h=`<p class="mut">Sign in to keep your progress safe and use it on any device. No password: we email you a code.</p><input class="inp" id="cem" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Email" value="${esc(cEmail)}"><button class="btn" id="csend">Send code</button>`;
-return`<div class="card"><b>Cloud sync${A?'<span class="tag">ON</span>':''}</b>${h}</div>`}
-function syncBind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};on('#csend',cSend);on('#cver',cVerify);on('#cout',cOut);on('#csync',()=>cloudSync(true).then(mRender));on('#cback',()=>{cStep='';mRender()});
-const k=(id,f)=>{const i=$(id);if(i)i.onkeydown=e=>{if(e.key==='Enter')f()}};k('#cem',cSend);k('#ccode',cVerify)}
+if(A&&A.code)h=`<p class="mut">Your sync code:</p><button class="code-big" id="ccopy" aria-label="Copy sync code">${fmtCode(A.code)}</button><p class="mut">Type it on your other devices (Profile → Sync between devices). Keep it private: anyone with it can see your progress.${A.last?' Last sync '+new Date(A.last).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'.':''}</p><div class="grid2"><button class="btn ghost" id="csync">Sync now</button><button class="btn ghost" id="cout">Unlink</button></div>`;
+else if(A)h=`<p class="mut">Synced with <b>${esc(A.email||'')}</b>${A.last?' · last sync '+new Date(A.last).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''}.</p><div class="grid2"><button class="btn ghost" id="csync">Sync now</button><button class="btn ghost" id="cout">Unlink</button></div>`;
+else h=`<p class="mut">Use your progress on your phone, tablet and computer. Create a code on one device and type it on the others: nothing is lost, the progress of both is merged.</p><button class="btn" id="cnew">Create a sync code</button><p class="mut">Already have a code?</p><input class="inp code" id="ccode" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="16" placeholder="XXXX-XXXX-XXXX" aria-label="Sync code"><button class="btn ghost" id="cjoin">Link this device</button>`;
+return`<div class="card"><b>Sync between devices${A?'<span class="tag">ON</span>':''}</b>${h}</div>`}
+function syncBind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};on('#cnew',cNew);on('#cjoin',cJoin);on('#ccopy',cCopy);on('#cout',cOut);on('#csync',()=>cloudSync(true).then(mRender));
+const i=$('#ccode');if(i){i.oninput=()=>{const v=normCode(i.value).slice(0,12);i.value=fmtCode(v)};i.onkeydown=e=>{if(e.key==='Enter')cJoin()}}}
 if(A)setTimeout(()=>cloudSync(),800);
 document.addEventListener('visibilitychange',()=>{if(!A)return;if(document.hidden){clearTimeout(cT);cloudSync()}else cloudSync()});
 
@@ -641,7 +648,7 @@ $('#mpad').innerHTML=`<div class="card hero">${wolfSVG(wMood())}<div><span class
 todays().map(([id,t,f,g])=>{const v=Math.min(f(),g),done=v>=g,cl=S.t.claimed.includes(id);return`<div class="card"><div class="row"><b>${t}</b><span class="mut">${v}/${g}</span></div><div class="bar"><i style="width:${v/g*100}%"></i></div><button class="btn" data-c="${id}" ${!done||cl?'disabled':''}>${cl?'Claimed':'Claim +30 XP'}</button></div>`}).join('')+
 `<h3>Your progress</h3><div class="stats"><div><b>${lv}</b>Level</div><div><b>${S.xp}</b>Total XP</div><div><b>${S.views}</b>Reels watched</div><div><b>${ALL.length}</b>Expressions in the app</div></div>
 <div class="card"><b>My saved expressions (${sv.length})</b>${sv.length?sv.map(i=>`<div class="sv"><div><b>${esc(i.w)}</b><small>${LBL[i.t]} · ${esc(i.es)}</small></div><button data-p="${i.i}" aria-label="Listen">${IC.play}</button><button data-r="${esc(i.key)}" aria-label="Remove">${IC.x}</button></div>`).join(''):'<p class="mut">Tap the heart on a reel to save it here and review it later.</p>'}</div>
-${syncCard()}<div class="card"><b>Backup</b><p class="mut">Progress is saved only on this device. Copy a backup code before reinstalling the app or switching phones, then restore it there.</p><div class="grid2"><button class="btn ghost" id="bkc">Copy code</button><button class="btn ghost" id="bkr">Restore</button></div></div>
+${syncCard()}<div class="card"><b>Backup</b><p class="mut">Without sync, progress is saved only on this device. Copy a backup code before reinstalling the app or switching phones, then restore it there.</p><div class="grid2"><button class="btn ghost" id="bkc">Copy code</button><button class="btn ghost" id="bkr">Restore</button></div></div>
 <button class="btn ghost" id="trep">Show the app tour again</button>`;
 const m=$('#mpad');if($('#pon'))$('#pon').onclick=pOn;if($('#poff'))$('#poff').onclick=pOff;$('#bkc').onclick=bkCopy;$('#trep').onclick=tourOpen;$('#bkr').onclick=bkRestore;syncBind();m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.t.claimed.push(b.dataset.c);addXP(30);burst();mRender()});
 m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=ALL[b.dataset.p];speakText(i.w,i.ex)});
