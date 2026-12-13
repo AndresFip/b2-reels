@@ -15,9 +15,9 @@ const g=(tr,...k)=>`<g${tr?` transform="${tr}"`:''}>${k.join('')}</g>`;
 /* animated group: never put an SVG transform on the same element (CSS transform would replace it) */
 const A=(cls,st,...k)=>`<g class="${cls}"${st?` style="${st}"`:''}>${k.join('')}</g>`;
 const limb=(x1,y1,x2,y2,f)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${K}" stroke-width="12" stroke-linecap="round"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="${f}" stroke-width="6" stroke-linecap="round"/>`;
-let uid=0;
+let uid=0,cardTop='';
 /* the card: background layers, scene parts, then the outline on top */
-const card=(bg,...k)=>{const id='ilc'+(++uid);return`<svg class="il" viewBox="0 0 320 240" aria-hidden="true"><defs><clipPath id="${id}"><rect x="2" y="2" width="316" height="236" rx="26"/></clipPath></defs><g clip-path="url(#${id})">${bg}${k.join('')}</g><rect x="2" y="2" width="316" height="236" rx="26" fill="none" stroke="${K}" stroke-width="3.5"/></svg>`};
+const card=(bg,...k)=>{const id='ilc'+(++uid);return`<svg class="il" viewBox="0 0 320 240" aria-hidden="true"><defs><clipPath id="${id}"><rect x="2" y="2" width="316" height="236" rx="26"/></clipPath></defs><g clip-path="url(#${id})">${bg}${k.join('')}${cardTop}</g><rect x="2" y="2" width="316" height="236" rx="26" fill="none" stroke="${K}" stroke-width="3.5"/></svg>`};
 /* backgrounds */
 const bgIn=(wall=CR,floor='#f0dcb8')=>R(0,0,320,240,0,wall,'')+R(0,196,320,44,0,floor,'')+L(0,196,320,196,3);
 const bgOut=(sky=SKY,grass='#9fd67c')=>R(0,0,320,240,0,sky,'')+P('M0 188 Q80 178 160 188 T320 186 V240 H0 Z',grass,'')+P('M0 188 Q80 178 160 188 T320 186',`none`);
@@ -639,6 +639,143 @@ const sl={
 for(const k in id)ILL['id:'+k]=id[k];
 for(const k in co)ILL['co:'+k]=co[k];
 for(const k in sl)ILL['sl:'+k]=sl[k];
+/* ---------- compound adjectives: personality, with the two halves on a tag ---------- */
+const hyTag=w=>{const[a,...b]=w.split('-'),bb=b.join('-'),wa=a.length*9+16,wb=bb.length*9+16;return g('translate(14 14)',R(0,0,wa,26,13,SU),T(wa/2,18,13,a),T(wa+8,18,15,'-'),R(wa+16,0,wb,26,13,W),T(wa+16+wb/2,18,13,bb))};
+const keys=(x,y)=>g(`translate(${x} ${y})`,C(0,0,8,'none','o'),R(6,-3,22,6,2,SU),R(20,3,4,6,1,SU),R(26,3,4,5,1,SU));
+const cmp={
+'easy-going':()=>card(bgIn('#f0fff6'),R(30,150,110,10,5,'#c9a26a'),L(40,160,30,196,3),L(130,160,140,196,3),L(40,160,130,150,2),wolf(86,150,.6,{m:'relax',la:[-24,-50],ra:[24,-50]}),
+  person(240,196,.7,{sh:CO,m:'shock',sweat:1,la:[-34,-70],ra:[34,-70]}),A('a-shake','',T(240,70,16,'DEADLINE!',RD)),T(90,186,13,'no stress',GN)),
+'laid-back':()=>card(bgOut('#bfe9ff','#f6dea3'),R(0,150,320,40,0,'#3ec5d9',''),wave(160),palm(60,196,.9),palm(264,196,.8),
+  P('M110 196 L150 160 L230 160 L250 196','none','o',' stroke-width="3"'),P('M130 170 Q190 186 240 170','#ffe1b0','o'),wolf(190,182,.5,{m:'relax',acc:'glasses',la:[-30,-60],ra:[30,-60]})),
+'open-minded':()=>card(bgIn('#f4f0ff'),g('translate(160 130)',C(0,-20,46,SKIN[0]),P('M-46 -20 C-50 -80 50 -80 46 -20 C40 -40 -40 -40 -46 -20 Z','#3b2a20'),
+  A('a-rise','',g('',bulb(-40,-90,.4),heart(0,-110,.6,PK),T(40,-92,18,'?',BL))),face('happy',14)),...[[60,60],[260,60],[70,170],[250,170]].map(([a,b],i)=>A('a-pop',`--d:${i*.3}s`,spark(a,b,.8,[SU,PK,TE,BL][i])))),
+'narrow-minded':()=>card(bgIn('#f2f2f2'),g('translate(160 140)',R(-60,-110,120,110,10,'#c3c8d2'),R(-30,-80,60,80,6,'#8b929b'),A('a-pop','',cross(0,-40,.8))),
+  ...['new','ideas','?'].map((t,i)=>A('a-mv',`--x0:${i%2?40:-40}px;--x1:0px;--t:2.6s`,g(`translate(${i%2?260:60} ${70+i*36})`,R(-26,-12,52,24,8,[SU,PK,TE][i]),T(0,5,12,t)))),person(160,214,.5,{sh:'#3d4250',m:'grr',la:[-26,-30],ra:[26,-30]})),
+'absent-minded':()=>card(bgIn('#eef3ff'),wolf(110,196,.85,{m:'think',la:[-30,-30],ra:[20,-70]}),A('a-pop','',T(110,40,24,'?',PU)),A('a-pop','--d:.5s',T(140,60,18,'?',PU)),
+  g('translate(250 196)',R(-36,-50,72,50,4,'#a5835e'),R(-30,-44,60,10,2,'#c9a26a')),A('a-bob','',keys(240,140)),T(250,112,12,'keys?',BL)),
+'bad-tempered':()=>card(bgIn('#eef3ff'),R(30,130,150,66,4,'#d8dee8'),person(80,130,.66,{sh:TE,acc:'cap',m:'sad',sweat:1}),
+  person(240,196,.85,{sh:RD,m:'grr',hs:'bald',la:[-40,-80],ra:[30,-30]}),A('a-shake','',g('translate(240 52)',cloud(0,0,.9,'#5d6577'),P('M-4 4 L-12 18 L0 16 L-6 30','none','o',` stroke="${SU}" stroke-width="3"`))),bubble(130,30,70,36,T(35,24,16,'!!#@',RD),30)),
+'quick-tempered':()=>card(bgIn('#fff0ea'),g('translate(140 150)',C(0,0,40,K),P('M20 -30 Q40 -60 60 -50','none','o',' stroke-width="4"'),A('a-pulse','animation-duration:.4s',spark(62,-52,1,SU))),
+  person(250,196,.8,{sh:CO,m:'grr',la:[-34,-60],ra:[34,-60]}),A('a-rise','',steam(234,96)),A('a-rise','--d:.5s',steam(266,96)),T(140,60,14,'3… 2… 1…',RD)),
+'hard-working':()=>card(bgIn('#eef3ff'),table(140,196,200),laptop(140,146,.9,R(10,10,60,6,2,'#a7c4ff')+R(10,22,40,6,2,'#a7c4ff')),...[0,1,2].map(i=>doc(56+i*4,96-i*8,34,44,2)),
+  wolf(260,196,.8,{m:'grr',acc:'tie',la:[-40,-50],ra:[-30,-58]}),A('a-pop','',spark(200,50,.8,SU)),T(220,40,14,'TEAM MVP',BL)),
+'self-confident':()=>card(bgIn('#eef3ff'),R(30,150,90,46,4,'#3d4250'),person(76,150,.6,{sh:'#3d4250',acc:'tie',m:'smile',hs:'bald'}),
+  wolf(220,196,.95,{m:'happy',acc:'tie',la:[-30,-30],ra:[34,-80]}),A('a-pop','',spark(270,60,1,SU)),bubble(110,56,110,36,T(55,24,13,"I've got this",BL),30)),
+'self-conscious':()=>card(bgIn('#f6f0ff'),R(100,140,120,56,6,'#8a5a00'),L(160,140,160,110,3),C(160,104,6,'#3d4250'),
+  g('translate(160 140)',person(0,0,.7,{sh:PU,m:'sad',sweat:1,la:[-14,-40],ra:[14,-40]}),E(-16,-50,5,3,'#ff6b8a',''),E(16,-50,5,3,'#ff6b8a','')),heads(30,222,6,6,14),heads(220,222,6,6,14),...[0,1,2].map(i=>A('a-pop',`--d:${i*.3}s`,T(60+i*100,70,20,'…',K)))),
+'self-centred':()=>card(bgIn('#fff4f0'),g('translate(160 90)',R(-40,-50,80,90,4,'#c9a26a'),R(-32,-42,64,74,3,'#ffe7a8'),C(0,-10,16,SKIN[0]),P('M-16 -14 C-18 -32 18 -32 16 -14 C10 -22 -10 -22 -16 -14 Z','#3b2a20'),face('smile',8)),
+  person(160,196,.7,{sh:CO,m:'happy',la:[-30,-30],ra:[34,-80]}),person(50,196,.55,{sh:TE,m:'tired'}),wolf(270,196,.5,{m:'tired'}),bubble(200,30,90,34,T(45,22,13,'me, me, me',CO),-30)),
+'big-headed':()=>card(bgIn('#fffbe0'),g('translate(160 196)',R(-19,-54,38,42,15,BL),R(-15,-16,12,16,5,PANTS),R(3,-16,12,16,5,PANTS),limb(15,-44,40,-80,BL),C(40,-80,5,SKIN[0]),
+  g('translate(0 -112)',C(0,0,50,SKIN[0]),P('M-50 0 C-56 -60 56 -60 50 0 C40 -26 -40 -30 -50 0 Z','#3b2a20'),face('smile',20)),g('translate(40 -96)',P('M-14 -20 H14 V-6 Q14 8 0 10 Q-14 8 -14 -6 Z',SU),R(-4,10,8,8,1,SU),R(-12,18,24,6,2,WD)))),
+'level-headed':()=>card(bgIn('#eef8ff'),g('translate(160 196)',wolf(0,0,.8,{m:'relax',la:[-60,-40],ra:[60,-40]}),A('a-tilt','animation-duration:4s',g('',L(-60,-118,60,-118,4),R(-70,-130,20,12,3,SU),R(50,-130,20,12,3,SU))),L(0,-118,0,-104,3)),
+  A('a-shake','',T(60,60,16,'CRISIS',RD)),A('a-shake','animation-delay:.2s',T(260,70,16,'!!!',RD))),
+'warm-hearted':()=>card(bgIn('#fff0ea'),sofa(160,196,1,'#ff9fb2'),person(130,168,.66,{sh:'#c9743f',hs:'bun',hr:'#d8d8d8',m:'happy',acc:'glasses',la:[-30,-40],ra:[40,-40]}),
+  wolf(194,168,.5,{m:'happy'}),A('a-pulse','',heart(160,50,1.4,RD)),steam(250,150),g('translate(254 196)',R(-12,-24,24,24,5,W))),
+'kind-hearted':()=>card(bgOut(),person(110,196,.75,{sh:TE,m:'happy',ra:[40,-30],hold:g('',R(-4,-6,30,26,4,'#c9a26a'),L(10,-6,10,-16,3))}),
+  person(220,196,.75,{sh:PU,hs:'long',m:'happy',f:1,hr:'#7a4a2a',ra:[40,-30],hold:R(-6,-6,26,30,4,CO)}),A('a-pop','',heart(165,100,1,PK)),T(165,74,14,'Can I help?',TE)),
+'cold-hearted':()=>card(bgIn('#e8f2ff'),g('translate(110 196)',person(0,0,.85,{sh:'#7cc6ff',m:'grr',la:[-30,-30],ra:[30,-30]}),g('translate(0 -36)',heart(0,0,.7,'#cfeaff'),...[[-6,-4],[6,2]].map(([a,b])=>L(a-3,b,a+3,b,1.5,'#7cc6ff'))))
+  ,...[[200,60],[260,90],[220,140]].map(([a,b],i)=>A('a-fall',`--d:${i*.4}s`,snow(a,b,1))),T(240,190,12,'ignore','#6b6760')),
+'two-faced':()=>card(bgIn('#f6f0ff'),g('translate(160 120)',P('M0 -60 A60 60 0 0 0 0 60 Z',SKIN[0]),P('M0 -60 A60 60 0 0 1 0 60 Z','#b8c4d6'),L(0,-60,0,60,3),
+  C(-24,-10,5,K,''),P('M-36 16 Q-22 30 -8 16','none','o',' stroke-width="3"'),C(24,-10,5,K,''),P('M8 -24 L36 -16','none','o',' stroke-width="3"'),P('M8 26 Q22 14 36 26','none','o',' stroke-width="3"')),
+  T(80,210,14,'nice',GN),T(240,210,14,'mean',RD)),
+'well-mannered':()=>card(bgIn('#fff6ea'),table(160,196,240),...[[70,TE],[250,PK]].map(([x,c],i)=>person(x,160,.55,{sh:c,m:'happy',hs:i?'long':'short',f:i})),
+  g('translate(160 140)',E(0,0,22,6,W),C(-30,-6,3,'#9aa0aa')),bubble(40,56,90,34,T(45,22,12,'please',TE),20),bubble(190,56,96,34,T(48,22,12,'thank you',CO),-20)),
+'strong-willed':()=>card(bgOut('#ffe9c6','#b8a990'),mountain(200,196,240,170,'#8a7a6a'),A('a-walk','',wolf(120,150,.55,{m:'grr',acc:'pack',la:[-30,-50],ra:[30,-40]})),g('translate(200 30)',L(0,0,0,30,3),P('M0 0 L24 6 L0 12 Z',RD))),
+'thick-skinned':()=>card(bgIn('#eef3ff'),g('translate(130 196)',wolf(0,0,.85,{m:'relax',acc:'phones'}),P('M-60 -150 Q0 -190 60 -150 V-10 Q0 20 -60 -10 Z','rgba(124,198,255,.25)','o')),
+  ...[0,1,2].map(i=>A('a-mv',`--x0:60px;--x1:0px;--t:2s;animation-delay:${i*.6}s`,g(`translate(${236} ${60+i*40})`,R(-30,-12,60,24,8,RD),T(0,5,12,'!!',W))))),
+'thin-skinned':()=>card(bgIn('#fff0f0'),person(90,196,.8,{sh:TE,m:'happy',la:[-30,-30],ra:[30,-60]}),bubble(40,56,90,34,T(45,22,13,'haha jk',TE),10),
+  wolf(230,196,.8,{m:'sad',la:[-30,-30],ra:[30,-30]}),A('a-drip','',P('M250 104 C247 110 247 113 250 114 C253 113 253 110 250 104 Z','#9fd3ff')),A('a-shake','',T(230,60,20,'!',RD))),
+'tight-fisted':()=>card(bgIn('#f6f4ee'),g('translate(110 120)',R(-40,-20,80,50,14,'#c9a26a'),...[0,1,2,3].map(i=>R(-34+i*18,-30,16,24,7,'#c9a26a')),T(0,14,14,'$',WD)),
+  person(110,196,.6,{sh:'#3d4250',m:'grr',hs:'bald'}),g('translate(240 140)',P('M-24 -30 H24 L20 20 Q0 30 -20 20 Z',W)),steam(232,100),person(250,196,.55,{sh:CO,m:'sad',f:1}),A('a-pop','',T(110,40,16,'no.',K))),
+'quick-witted':()=>card(bgIn('#f4f0ff'),R(0,196,320,44,0,'#8a5a00',''),g('translate(110 196)',person(0,0,.8,{sh:PU,acc:'tie',m:'happy',ra:[30,-56]}),C(30,-56,5,'#3d4250')),
+  A('a-pop','',spark(110,40,1,SU)),A('a-pop','--d:.4s',T(200,70,16,'ha ha!',CO)),heads(170,214,8,8,16)),
+'good-natured':()=>card(bgOut(),wolf(160,196,.9,{m:'happy',la:[-40,-60],ra:[40,-60]}),person(60,196,.6,{sh:TE,m:'happy'}),person(260,196,.6,{sh:PK,hs:'long',m:'happy',f:1}),
+  A('a-pop','',heart(100,70,.8,PK)),A('a-pop','--d:.5s',heart(220,66,.8,PK)),sun(276,44,14)),
+};
+for(const k in cmp)ILL['cmp:'+k]=()=>{cardTop=hyTag(k);try{return cmp[k]()}finally{cardTop=''}};
+/* ---------- binomials: the pair, always in this order ---------- */
+const bin={
+'wild and crazy':()=>card(bgNight(),...[[60,60,PK],[150,40,SU],[250,70,'#5ff0e0'],[100,130,CO],[220,140,PU]].map(([a,b,c],i)=>A('a-pop',`--d:${i*.2}s;--t:1.6s`,spark(a,b,1,c))),A('a-bob','animation-duration:.4s',person(160,196,.85,{sh:CO,m:'wow',acc:'glasses',la:[-40,-80],ra:[40,-80]}))),
+'calm and collected':()=>card(bgOffice(),table(150,196,200),R(110,140,80,8,2,W),person(150,150,.7,{sh:BL,hs:'long',m:'relax',la:[-24,-30],ra:[30,-34]}),...[60,240].map((x,i)=>person(x,196,.55,{sh:[TE,PK][i],m:'shock',sweat:1,la:[-30,-60],ra:[30,-60]})),T(150,46,15,'EXAM',RD)),
+'prim and proper':()=>card(bgIn('#fff6fa'),table(160,196,220),g('translate(160 146)',E(0,0,24,7,W),L(-34,-10,-34,6,2),L(34,-10,34,6,2)),
+  person(160,146,.72,{sh:PK,hs:'bun',hr:'#7a4a2a',m:'smile',acc:'glasses',la:[-30,-30],ra:[30,-50],hold:g('',P('M0 0 H14 L10 10 H4 Z',W))}),g('translate(160 50)',R(-36,-14,72,28,8,W),T(0,6,12,'manners',PK))),
+'high and mighty':()=>card(bgIn('#f6f0ff'),R(140,90,60,106,4,'#c9a26a'),person(170,90,.66,{sh:PU,m:'grr',acc:'glasses',la:[-30,-30],ra:[30,-60]}),P('M150 26 L156 40 L170 30 L184 40 L190 26 V48 H150 Z',SU),
+  person(60,196,.55,{sh:TE,m:'tired'}),person(270,196,.55,{sh:CO,m:'tired',f:1})),
+'meek and mild':()=>card(bgOut(),g('translate(110 196)',E(0,-30,36,26,W),...[[-24,-50],[0,-58],[24,-50],[-30,-24],[30,-24]].map(([a,b])=>C(a,b,12,W)),C(32,-44,14,'#3d4250'),C(36,-46,2,W,''),R(-20,-8,8,10,2,'#3d4250'),R(14,-8,8,10,2,'#3d4250')),
+  wolf(240,196,.8,{m:'smile',la:[-30,-30],ra:[30,-60]}),A('a-pop','',T(250,60,14,'but tough!',CO))),
+'sweet and innocent':()=>card(bgIn('#fff0f6'),person(120,196,.85,{sh:PK,hs:'long',hr:'#f4c06a',m:'happy',la:[-30,-30],ra:[30,-30]}),P('M98 104 Q120 92 142 104','none','o',` stroke="${SU}" stroke-width="5"`),
+  g('translate(230 120)',L(0,10,0,76,5,W),L(0,10,0,76,2,'#c3c8d2'),C(0,0,24,PK),P('M0 0 m-14 0 a14 14 0 1 1 14 14 a8 8 0 1 1 -8 -8','none','o',' stroke="#fff" stroke-width="4"'))),
+'safe and sound':()=>card(bgOut(),house(150,196,1.1,'#ffd6a8',CO,{door:'#ffe7a8'}),wolf(240,196,.65,{m:'happy',acc:'pack'}),person(286,196,.55,{sh:TE,m:'happy',f:1}),check(80,60,1.1),A('a-pop','',heart(150,40,.8,PK))),
+'sick and tired':()=>card(bgOut('#dceaff','#c9cfdc'),g('translate(80 196)',L(0,0,0,-130,4,'#6b7280'),R(-24,-150,48,24,4,BL),T(0,-133,12,'BUS',W)),clock(80,40,14),
+  wolf(190,196,.8,{m:'tired',la:[-30,-20],ra:[30,-20]}),A('a-rise','',T(250,100,16,'ugh…',K)),T(270,60,13,'45 min',RD)),
+'loud and clear':()=>card(bgOut(),g('translate(80 130)',P('M-20 -12 L20 -30 V30 L-20 12 Z',CO),R(-30,-12,12,24,3,'#3d4250'),...[0,1,2].map(i=>A('a-pop',`--d:${i*.3}s`,P(`M${28+i*12} -24 q12 24 0 48`,'none','o',' stroke-width="3"')))),
+  wolf(240,196,.8,{m:'happy',la:[-20,-80],ra:[30,-60]}),check(274,60,.9)),
+'peace and quiet':()=>card(R(0,0,320,240,0,'#e8f5ef',''),R(0,196,320,44,0,'#cfe6d8',''),L(0,196,320,196,3),R(40,40,90,80,6,'#bfe3ff'),tree(85,112,.6,'#4caf50'),
+  wolf(200,196,.85,{m:'relax',acc:'phones',la:[-20,-30],ra:[20,-30]}),T(270,60,14,'shh…',GN),A('a-rise','',note(280,120,.8,'#9aa0aa'))),
+'pros and cons':()=>card(bgIn('#f6f6ff'),g('translate(160 196)',L(0,0,0,-120,4),P('M-20 0 H20 L0 -14 Z',K),A('a-tilt','',g('',L(-90,-120,90,-120,4),P('M-110 -120 H-70 L-80 -96 H-100 Z',GN),T(-90,-124,15,'PROS',GN),P('M70 -120 H110 L100 -96 H80 Z',RD),T(90,-124,15,'CONS',RD)))),
+  check(70,170,.9),cross(250,170,.9)),
+'ups and downs':()=>card(bgOut('#ffeef6','#ffd6e8'),P('M20 160 L60 80 L100 140 L140 60 L180 150 L220 90 L260 160 L300 70','none','o',` stroke="${CO}" stroke-width="8"`),
+  A('a-bob','',heart(140,48,.8,PK)),person(70,214,.5,{sh:TE,m:'happy'}),person(250,214,.5,{sh:PK,hs:'long',m:'happy',f:1})),
+'odds and ends':()=>card(bgIn('#f6efe6'),R(40,120,240,76,6,'#a5835e'),R(50,96,220,30,4,'#c9a26a'),C(160,111,4,K,''),
+  ...[[70,80,'#3d4250','key'],[110,70,SU,'tape'],[150,84,BL,'pen'],[200,72,CO,'clip'],[246,82,TE,'coin']].map(([a,b,c],i)=>A('a-bob',`animation-delay:${i*.2}s`,g(`translate(${a} ${b}) rotate(${i*14-20})`,R(-12,-6,24,12,4,c))))),
+'trial and error':()=>card(bgIn('#eef3ff'),laptop(110,180,1.1,T(40,16,9,'run #1',K)+cross(20,32,.5)+T(40,42,9,'run #2 ✓',GN)),...[0,1,2].map(i=>cross(220+i*22,60,.6)),check(286,60,.6),
+  wolf(250,196,.66,{m:'happy',la:[-30,-30],ra:[30,-60]})),
+'by and large':()=>card(bgIn('#f6fff0'),g('translate(110 110)',C(0,0,56,'#3fae49'),P('M0 0 L0 -56 A56 56 0 0 1 44 34 Z',SU,''),P('M0 0 L44 34 A56 56 0 0 1 22 52 Z',RD,'')),T(110,188,13,'85% useful',GN),wolf(250,196,.75,{m:'happy',la:[-30,-30],ra:[30,-60]})),
+'now and then':()=>card(bgIn('#f2f0ff'),g('translate(40 40)',R(0,0,130,110,8,W),R(0,0,130,22,8,PU),R(0,14,130,8,0,PU,''),...Array.from({length:12},(_,i)=>R(8+(i%4)*30,30+Math.floor(i/4)*26,24,20,4,[1,6,9].includes(i)?SU:'#eceaf4',''))),
+  g('translate(250 196)',R(-40,-50,80,50,6,K),R(-34,-44,68,38,3,'#5ff0e0'),R(-20,0,40,8,2,'#3d4250')),wolf(210,206,.45,{m:'happy',acc:'phones'})),
+'sooner or later':()=>card(bgOut('#ffe9c6','#9fd67c'),P('M20 196 Q160 150 300 120','none','',' stroke="#e9cf9c" stroke-width="12" stroke-linecap="round"'),g('translate(286 120)',L(0,0,0,-60,3),P('M0 -60 L28 -52 L0 -44 Z',GN),T(14,-66,10,'FLUENT')),
+  A('a-walk','',wolf(120,186,.55,{m:'happy',acc:'pack'})),clock(60,60,16),A('a-spin','animation-duration:2s',L(60,60,60,48,3))),
+'more or less':()=>card(bgIn('#f6f6ff'),g('translate(110 120)',R(-70,-14,140,28,14,'#e1e3ec'),R(-70,-14,96,28,14,BL),T(0,6,14,'~ 70%',W)),
+  wolf(250,196,.8,{m:'think',la:[-30,-30],ra:[40,-50]}),A('a-tilt','',g('translate(290 140)',R(-10,-4,20,8,3,G)))),
+'give and take':()=>card(bgIn('#f0fff6'),person(70,196,.7,{sh:TE,m:'happy',ra:[40,-50]}),wolf(250,196,.7,{m:'happy',ra:[40,-50],f:1}),
+  A('a-pass2','',g('translate(110 140)',R(-12,-10,24,20,4,SU))),A('a-pass2','animation-direction:reverse',g('translate(110 100)',R(-12,-10,24,20,4,PK))),arrow(120,80,200,80,BL,4),arrow(200,170,120,170,CO,4)),
+'short and sweet':()=>card(bgIn('#fff0f6'),g('translate(110 110)',R(-60,-30,120,60,30,W),T(0,8,18,'Yes. Done.',PK)),g('translate(230 150)',C(0,0,20,PK),P('M-30 -10 L-20 0 L-30 10 Z',PK),P('M30 -10 L20 0 L30 10 Z',PK)),check(110,180,.9),wolf(240,206,.45,{m:'happy'})),
+'born and raised':()=>card(bgOut('#dceaff','#7cc46b'),mountain(80,190,200,120,'#7d9abf'),bld(170,190,40,90),bld(220,190,40,120),bld(270,190,40,80),
+  g('translate(90 40)',P('M0 18 C-16 0 -10 -20 0 -20 C10 -20 16 0 0 18 Z',RD),C(0,-6,6,W)),g('translate(150 40)',R(-34,-14,68,26,8,W),T(0,5,14,'Bogotá',K)),wolf(130,206,.45,{m:'happy'})),
+'neat and tidy':()=>card(bgIn('#f3fbff','#e2f0f6'),bed(120,196,.8),g('translate(250 196)',R(-40,-90,80,90,4,'#c9a26a'),...[0,1,2].map(i=>R(-34,-84+i*28,68,22,3,'#e9c48f')+book(-30,-80+i*28,12,16,[RD,BL,TE][i])+book(-16,-80+i*28,12,16,[SU,PK,GN][i]))),
+  ...[60,180].map((x,i)=>A('a-pop',`--d:${i*.5}s`,spark(x,60,.9,SU)))),
+'first and foremost':()=>card(bgIn('#fffbe0'),g('translate(160 110)',P('M-28 -50 H28 V-24 Q28 4 0 8 Q-28 4 -28 -24 Z',SU),T(0,-20,26,'1',K),R(-6,8,12,14,2,SU),R(-20,22,40,10,3,WD)),
+  g('translate(160 196)',R(-90,-40,60,40,2,'#c3c8d2'),R(-30,-60,60,60,2,SU),R(30,-30,60,30,2,'#e6b98a'),T(0,-24,13,'honest')),person(60,140,.5,{sh:TE,m:'happy',la:[-20,-50],ra:[20,-50]})),
+'hustle and bustle':()=>card(bgOut('#e6ecff','#c9cfdc'),bld(10,150,50,110,'#9aa6bf','#ffe36e',{lit:1}),bld(250,150,60,120,'#9aa6bf','#ffe36e',{lit:1}),R(0,150,320,46,0,'#5b6070',''),
+  A('a-flow','--t:1.2s',car(140,190,.5,SU)),A('a-flow','--t:1.6s;--d:.5s',car(80,174,.4,TE)),...[[70,214,CO],[150,220,PU],[230,214,TE]].map(([x,y,c],i)=>A('a-walk',`animation-delay:${i*.4}s`,person(x,y,.42,{sh:c,m:'smile'}))),wolf(290,220,.4,{m:'happy'})),
+'rules and regulations':()=>card(bgIn('#f6f2ea'),g('translate(120 40)',R(0,0,110,140,4,W),T(55,20,12,'RULES'),...['1. No noise after 10','2. No pets','3. Recycle'].map((t,i)=>T(10,46+i*24,9,t,K,'start',800))),
+  person(270,196,.66,{sh:'#3d4250',acc:'cap',m:'grr',ra:[-36,-70]}),g('translate(60 196)',R(-30,-90,60,90,3,'#c3c8d2'),...[0,1,2].map(i=>R(-20,-80+i*26,14,16,1,'#9fd3ff','')+R(6,-80+i*26,14,16,1,'#9fd3ff','')))),
+'black and white':()=>card(R(0,0,320,240,0,K,'')+R(190,0,130,240,0,W,''),...['#3d3d3d','#6b6b6b','#9a9a9a','#c8c8c8'].map((c,i)=>R(130+i*15,0,15,240,0,c,'')),
+  T(64,70,26,'YES',W),T(256,70,26,'NO',K),g('translate(160 120)',R(-40,-16,80,30,10,W),T(0,5,13,'maybe…',PU)),wolf(160,214,.6,{m:'think'})),
+};
+for(const k in bin)ILL['bin:'+k]=bin[k];
+/* ---------- OSASCOMP: the thing, with its adjective-order chips ---------- */
+const OSC={O:[CO,'Op'],S:[BL,'Si'],A:[TE,'Ag'],Sh:[PU,'Sh'],C:[PK,'Co'],Or:[SU,'Or'],M:['#8a5a00','Ma'],P:[GN,'Pu']};
+const osTag=codes=>g('translate(14 202)',...codes.map((c,i)=>g(`translate(${i*36} 0)`,R(0,0,32,24,8,OSC[c][0]),T(16,17,11,OSC[c][1],c==='Or'?K:W))),g(`translate(${codes.length*36} 0)`,R(0,0,52,24,8,K),T(26,17,11,'noun',W)));
+const os={
+'beautiful big old house':['O S A',()=>[bgOut(),house(160,196,1.6,'#ffe1b0',CO),A('a-pop','',spark(80,50,1,SU)),tree(276,196,.8),P('M120 130 Q128 110 140 130','none','o',' stroke="#6b4a2a" stroke-width="2"')]],
+'lovely little round wooden table':['O S Sh M',()=>[bgIn('#fff6ea'),g('translate(160 196)',E(0,-56,70,16,'#b7793f'),R(-6,-56,12,56,3,'#8b5a2b'),E(0,-4,30,6,'#8b5a2b'),...[-40,0,40].map(x=>P(`M${x-20} -58 q20 -6 40 0`,'none','',' stroke="#d79a5a" stroke-width="2"'))),flower(160,140,.6,PK),A('a-pop','',heart(240,60,.8,PK))]],
+'expensive new red Italian sports car':['O A C Or P',()=>[bgOut('#dceaff','#c9cfdc'),R(0,170,320,30,0,'#5b6070',''),car(160,196,1.4,RD),g('translate(260 50)',R(-22,-12,14,24,0,'#2e8b3e',''),R(-8,-12,14,24,0,W,''),R(6,-12,14,24,0,RD,''),R(-22,-12,42,24,2,'none')),A('a-pop','',spark(80,60,1,SU))]],
+'quiet spacious modern apartment':['O S A',()=>[bgIn('#f6f8ff','#e6e9f2'),R(30,30,140,110,4,'#cfe8ff'),L(100,30,100,140),bld(40,140,30,60,'#b0bbd3'),bld(110,140,40,80,'#9aa6bf'),
+  sofa(230,196,.8,'#c3c8d2'),g('translate(250 60)',C(0,0,14,W),L(0,-14,0,-40,2)),T(230,120,14,'shh…',BL)]],
+'huge ancient stone castle':['S A M',()=>[bgOut('#e6ecff','#a8c98a'),g('translate(160 196)',R(-90,-90,180,90,2,'#b8b2a8'),R(-110,-140,40,140,2,'#a8a296'),R(70,-140,40,140,2,'#a8a296'),...[-110,-96,-82,70,84,98].map(x=>R(x,-150,12,12,1,'#a8a296')),R(-22,-60,44,60,22,'#5b4a3a'),
+  ...[[-60,-70],[-30,-40],[30,-70],[60,-40],[0,-80]].map(([a,b])=>R(a-10,b-6,20,12,2,'none','o'))),T(160,30,13,'1,000 years old','#6b6760')]],
+'charming old Colombian coffee farm':['O A Or P',()=>[bgOut('#e8f6ff','#6fbf5c'),P('M0 150 Q80 110 160 130 T320 120 V240 H0 Z','#4aa64a',''),...[[40,170],[80,186],[120,170],[200,180],[250,166],[290,184]].map(([a,b])=>C(a,b,12,'#2e8b3e')+C(a-4,b-2,3,RD,'')+C(a+4,b+2,3,RD,'')),
+  house(160,150,.8,'#fff4d6',CO),g('translate(270 60)',R(-20,-12,40,8,0,SU,''),R(-20,-4,40,4,0,BL,''),R(-20,0,40,4,0,RD,''),R(-20,-12,40,16,2,'none'))]],
+'cute tiny white Persian cat':['O S C Or',()=>[bgIn('#fff0f6'),g('translate(160 170)',E(0,10,40,26,W),C(0,-30,30,W),P('M-22 -48 L-26 -70 L-8 -56 Z',W),P('M22 -48 L26 -70 L8 -56 Z',W),C(-10,-32,4,'#3fae49'),C(10,-32,4,'#3fae49'),C(-10,-32,2,K,''),C(10,-32,2,K,''),P('M-4 -20 Q0 -16 4 -20','none','o',' stroke-width="2"'),E(0,-24,3,2,PK,''),P('M38 14 Q60 0 54 -20','none','o',` stroke-width="10" stroke="${K}"`),P('M38 14 Q60 0 54 -20','none','',` stroke-width="5" stroke="${W}" stroke-linecap="round"`)),
+  A('a-pop','',heart(250,60,.8,PK)),R(110,196,100,10,5,'#ffd6e8')]],
+'nice new green running shoes':['O A C P',()=>[bgIn('#f0fff4'),...[[110,0],[210,1]].map(([x,f])=>g(`translate(${x} 170) scale(${f?-1:1} 1)`,P('M-50 10 Q-50 -30 -20 -30 L10 -10 Q50 -6 54 10 Z','#3fae49'),R(-52,10,108,10,5,W),...[0,1,2].map(i=>L(-20+i*10,-22+i*4,-10+i*10,-16+i*4,2,W)))),A('a-pop','',spark(160,70,1,SU)),T(160,46,13,'NEW',GN)]],
+'friendly young Canadian roommate':['O A Or',()=>[bgIn('#fff6ea'),person(150,196,.95,{sh:RD,m:'happy',la:[-40,-80],ra:[30,-30],hs:'curly',hr:'#c9743f'}),
+  g('translate(250 70)',R(-26,-16,52,32,2,W),R(-26,-16,12,32,0,RD,''),R(14,-16,12,32,0,RD,''),P('M0 -10 L4 -2 L10 -4 L6 4 L8 10 L0 6 L-8 10 L-6 4 L-10 -4 L-4 -2 Z',RD,'')),house(60,196,.5,'#ffe1b0',TE)]],
+'strange little square metal box':['O S Sh M',()=>[bgIn('#eef3ff'),g('translate(160 170)',P('M-40 -30 L0 -50 L40 -30 L0 -10 Z','#c3c8d2'),P('M-40 -30 V20 L0 40 V-10 Z','#9aa0aa'),P('M40 -30 V20 L0 40 V-10 Z','#b0b6c0'),C(-20,0,3,K,''),C(20,0,3,K,'')),
+  A('a-pop','',T(110,70,26,'?',PU)),A('a-pop','--d:.6s',T(220,60,20,'?',CO)),wolf(260,196,.5,{m:'think'})]],
+'gorgeous long silk evening dress':['O S M P',()=>[bgNight(),g('translate(160 196)',P('M-14 -170 H14 L20 -130 Q50 -40 60 0 H-60 Q-50 -40 -20 -130 Z',PU),P('M-14 -170 Q0 -160 14 -170','none'),P('M-30 -40 Q0 -30 30 -40','none','',' stroke="#a98bff" stroke-width="3"'),L(0,-170,0,-186,2,'#c3c8d2')),
+  ...[[80,60],[250,80],[230,150]].map(([a,b],i)=>A('a-pop',`--d:${i*.4}s`,spark(a,b,.9,W)))]],
+'modern rectangular glass building':['A Sh M',()=>[bgOut('#dceaff','#c9cfdc'),g('translate(160 196)',R(-60,-170,120,170,2,'#9fd3ff'),...[0,1,2,3,4,5,6,7].map(i=>L(-60,-150+i*20,60,-150+i*20,2,'#6fb3e8')),...[-30,0,30].map(x=>L(x,-170,x,0,2,'#6fb3e8')),P('M-50 -160 L-20 -60','none','',' stroke="#fff" stroke-width="4"')),bld(20,196,40,70),bld(260,196,40,90)]],
+'ugly old brown wooden fence':['O A C M',()=>[bgOut('#e6e0d2','#a8a07c'),...[0,1,2,3,4,5,6].map(i=>g(`translate(${40+i*40} 196) rotate(${[-6,4,-2,8,-4,2,-8][i]})`,P('M-14 0 V-90 L0 -104 L14 -90 V0 Z','#8b5a2b'),L(-6,-80,4,-60,2,'#5a3a1a'))),R(20,120,280,10,2,'#7a4a20'),R(20,160,280,10,2,'#7a4a20'),
+  A('a-buzz','',C(250,80,3,K,'')+P('M250 80 q-5 -6 -8 0 M250 80 q5 -6 8 0','none','o',' stroke-width="2"'))]],
+'comfortable large grey cotton sofa':['O S C M',()=>[bgIn('#f6f2ea'),sofa(160,196,1.3,'#9aa0aa'),wolf(130,160,.55,{m:'relax',la:[-24,-30],ra:[24,-30]}),R(190,140,30,24,8,'#c3c8d2'),A('a-rise','',T(250,60,14,'ahh…',K))]],
+'peaceful small Mexican fishing village':['O S Or P',()=>[R(0,0,320,240,0,'#ffe4d4',''),C(250,60,18,'#ffb36b',''),R(0,140,320,100,0,'#3ec5d9',''),wave(160),
+  ...[[40,'#ff9fb2'],[90,'#7cc6ff'],[140,SU]].map(([x,f])=>g(`translate(${x} 140) scale(.6)`,house(0,0,1,f,CO))),A('a-bob','',g('translate(230 190)',P('M-40 -10 H40 L28 10 H-28 Z',CO),L(0,-10,0,-50,3),P('M0 -50 L24 -14 H0 Z',W),L(20,-30,50,10,2)))]],
+'cheap black plastic laptop case':['O C M P',()=>[bgIn('#f2f2f2'),g('translate(150 170)',R(-80,-60,160,100,12,'#2b2f3a'),R(-80,-60,160,24,12,'#3d4250'),R(-20,-70,40,14,6,'none','o'),L(-70,-24,70,-24,2,'#555c6b')),
+  g('translate(260 60) rotate(10)',P('M-24 -18 H14 L26 0 L14 18 H-24 Z',SU),C(14,0,4,W),T(-6,5,13,'$9'))]],
+};
+for(const k in os){const[c,f]=os[k];ILL['os:'+k]=()=>card(...f(),osTag(c.split(' ')))}
 /* ---------- styles ---------- */
 const css=`.ill{width:100%;display:grid;place-items:center}
 .il{display:block;width:min(100%,340px);height:auto;max-height:100%;border-radius:26px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
